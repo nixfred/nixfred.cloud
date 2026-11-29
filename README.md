@@ -14,7 +14,7 @@
 
 # nixfred.cloud
 
-The public showcase for **NixNet**, Fred Nix's live reference build of private AI infrastructure: multi-user chat, an OpenAI-compatible API and MCP server, image, voice and video generation, offline agent sandboxes, ZFS storage and nightly backups on one 128GB box, reached only over Tailscale. It pitches the same build as a service. NixNet itself stays private; this page is the tour. Fixed-price offer at [nixfred.cloud/offer](https://nixfred.cloud/offer): $10,000 for the build of a system like the reference one; seats and models depend on the hardware the client buys (sized on the call, billed separately); nightly backups with an offsite copy at a cloud storage provider, likely Backblaze B2. CTA: [book the free 1-hour call](https://calendly.com/nixfred/a-free-1-hour-call-about-your-own-private-ai-cloud).
+The public showcase for **NixNet**, Fred Nix's live reference build of private AI infrastructure: multi-user chat, an OpenAI-compatible API and MCP server, image, voice and video generation, offline agent sandboxes, ZFS storage and nightly backups on one 128GB box, reached only over Tailscale. It pitches the same build as a service. NixNet itself stays private; this page is the tour. The offer, what you get in a private AI build, is at [nixfred.cloud/offer](https://nixfred.cloud/offer). Every build is sized to the client's team and hardware. Seats and models depend on the hardware the client buys (sized on the call, billed separately); nightly backups with an offsite copy at a cloud storage provider, likely Backblaze B2. CTA: [Let's chat](https://calendly.com/nixfred/a-free-1-hour-call-about-your-own-private-ai-cloud).
 
 ```mermaid
 flowchart LR

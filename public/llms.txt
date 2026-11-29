@@ -2,12 +2,12 @@
 
 > Private AI infrastructure on hardware you own. NixNet is Fred Nix's live reference build: multi-user chat, an OpenAI-compatible API, an MCP server, image, voice and video generation, offline agent sandboxes and nightly backups on one 128GB box, reached only over Tailscale with zero open public ports. Fred designs and runs it himself and builds the same for clients.
 
-This site is a public showcase page plus a fixed-price offer page. NixNet itself stays private: there is no public signup, no public API and no public endpoint here. To talk about a build, book a call.
+This site is a public showcase page plus an offer page describing what you get. NixNet itself stays private: there is no public signup, no public API and no public endpoint here. To talk about a build, let's chat.
 
 ## Contact
 
 - [Book the free 1-hour call](https://calendly.com/nixfred/a-free-1-hour-call-about-your-own-private-ai-cloud): Fred's calendar, private AI build call.
-- [Fixed-price offer](https://nixfred.cloud/offer): the private AI build offer.
+- [The offer](https://nixfred.cloud/offer): what you get in a private AI build. Every build is sized to your team and hardware.
 
 ## Sections
 
@@ -18,5 +18,5 @@ This site is a public showcase page plus a fixed-price offer page. NixNet itself
 - [Storage, backups and operations](https://nixfred.cloud/#ops): ZFS pool tank over NFS and SMB, Proxmox Backup Server nightly with four copies including one offsite, snapshot-first upgrades, change logs, a self-hosted Infisical secrets vault, and lab VMs from templates.
 - [How it fits together](https://nixfred.cloud/#fit)
 - [Get one built for you](https://nixfred.cloud/#work)
-- [Offer: private AI build](https://nixfred.cloud/offer): for owners of 10 to 100 person businesses who want AI on hardware they own. $10,000 fixed for a system like the NixNet reference build (larger systems priced custom), hardware at cost plus 12 percent invoiced directly, 50 percent on signature and 50 percent on handoff, one revision round, further work at $200 an hour quoted in writing, optional $800 a month care plan with 5 hours of tested updates. Seats and models depend on the hardware the client buys; Fred helps size the box on the call, and the hardware is not part of the fixed price. Nightly backups stay on the box, with an offsite copy at a cloud storage provider, likely Backblaze B2. Five business days once the box is in the client's building. The sentence a buyer repeats: "He sets up our own private AI on a box in our office for a fixed $10k, and our data stays on our own box, with a backup offsite."
-- Offer extras: offsite backups on Backblaze B2 billed directly to the client (typically a couple hundred dollars a month, plus Backblaze export pricing for a disaster-recovery restore); emergency best-effort response at $225 an hour, within 1 business day.
+- [The offer: private AI build](https://nixfred.cloud/offer): for owners of 10 to 100 person businesses who want AI on hardware they own. A system like the NixNet reference build, sized to the team and hardware. You own the box; Fred helps size it on the call, and hardware is billed separately. One revision round is included; further work is quoted and approved in writing. An optional care plan covers tested updates. Nightly backups stay on the box, with an offsite copy at a cloud storage provider, likely Backblaze B2, billed by Backblaze directly to the client. Five business days once the box is in the client's building. The sentence a buyer repeats: "He sets up our own private AI on a box in our office, and our data stays on our own box, with a backup offsite."
+- Offer extras: offsite backups on Backblaze B2 billed directly to the client (Backblaze also bills its own export if a disaster-recovery restore is needed); optional emergency best-effort response within 1 business day. Terms are discussed on the call.
