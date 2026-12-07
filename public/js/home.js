@@ -117,15 +117,13 @@
   if (roster) roster.addEventListener('click', function (ev) { var b = ev.target.closest('button[data-host]'); if (b) inspect(b.dataset.host); });
 
   // constellation
-  var canvas = d.getElementById('topo'), tip = d.getElementById('topo-tip');
+  var canvas = d.getElementById('topo');
   if (canvas && window.TopologyConstellation && canvas.getContext) {
     var live = S.fleet.map(function (n) { var o = {}; for (var k in n) o[k] = n[k]; return o; });
     var topo;
     try {
-      topo = new window.TopologyConstellation(canvas, tip, function (id) {
-        inspect(id);
-        var c = d.getElementById('constellation'); if (c && window.innerWidth < 1100) c.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
-      });
+      // Display-only: no click-to-inspect from the canvas. Fleet roster buttons still call inspect().
+      topo = new window.TopologyConstellation(canvas, null, null);
       topo.updateData(live, S.kpis.hexPowerW, S.kpis.hexGpuTempC);
     } catch (err) { canvas.style.display = 'none'; }
     // gentle drift around the frozen values so the planets breathe like the live site

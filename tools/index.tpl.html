@@ -57,23 +57,12 @@
   <section class="hero" id="top" aria-labelledby="hero-h">
     <canvas id="topo" aria-hidden="true"></canvas>
     <div class="veil" aria-hidden="true"></div>
-    <div id="topo-tip" class="topo-tooltip hidden" aria-hidden="true"></div>
-    <div class="hud" aria-hidden="true">
-      <span class="pill" id="topo-cam-status">3D AUTOPILOT · ORBIT</span>
-      <span class="pill flame" id="topo-topbw-badge">LARGEST PLANET: ...</span>
-    </div>
-    <div class="cam" id="topo-cam-presets" role="group" aria-label="Constellation camera">
-      <button type="button" data-preset="orbit" class="active">Orbit</button>
-      <button type="button" data-preset="top">Top-down</button>
-      <button type="button" data-preset="edge">Edge-on</button>
-      <button type="button" data-preset="topbw">Track busiest</button>
-      <button type="button" id="topo-auto-btn" class="active">Auto-Cam: ON</button>
-      <button type="button" id="topo-orbit-pause">Freeze Orbits</button>
-    </div>
     <div class="hero-copy">
       <p class="kicker mono"><span class="pulse" aria-hidden="true"></span>fred nix // private ai // rack to production</p>
+      <p class="data-badge mono">real data · pulled from my grafana stack</p>
       <h1 id="hero-h">I build private AI.<span class="l2">Then I run it.</span></h1>
-      <p class="lede">That is my lab orbiting behind this text. <b>hex</b>, a 128GB AI box, burns at the center. Sixteen machines circle it over an encrypted mesh, and every one of them is watched by a Grafana stack I built. Drag it. Pinch it. Tap a planet.</p>
+      <p class="lede">That is my lab orbiting behind this text. <b>hex</b>, a 128GB AI box, burns at the center. Sixteen machines circle it over an encrypted mesh, and every one of them is watched by a Grafana stack I built.</p>
+      <p class="snap-mini mono">snapshot · Dec 6, 2026 · live at <a href="https://graf.nixnet.dev">graf.nixnet.dev</a></p>
       <div class="ctas">
         <a class="btn primary" href="https://calendly.com/nixfred/a-free-1-hour-call-about-your-own-private-ai-cloud">Let's chat <span class="arr" aria-hidden="true">&rarr;</span></a>
         <a class="btn" href="#constellation">Inspect the fleet</a>
@@ -104,7 +93,7 @@
         <div>
           <h3 class="sr">Fleet roster</h3>
           <div class="roster" id="roster" role="group" aria-label="Pick a machine to inspect">ROSTER</div>
-          <p class="snapnote">Data: a sanitized snapshot of the real fleet, frozen <span id="baked">Dec 6, 2026</span> from the public graf.nixnet.dev feed and replayed with gentle drift. No IPs, no internal URLs, no client workloads. The live, unfrozen version runs at <a href="https://graf.nixnet.dev">graf.nixnet.dev</a>.</p>
+          <p class="snapnote">Real data from my Grafana stack: a sanitized snapshot of the fleet, captured <span id="baked">Dec 6, 2026</span> from the public graf.nixnet.dev feed and replayed with gentle drift. No IPs, no internal URLs, no client workloads. Watch the live, real-time version at <a href="https://graf.nixnet.dev">graf.nixnet.dev</a>.</p>
         </div>
         <aside class="inspector" id="inspector" aria-live="polite">INSPECTOR</aside>
       </div>
@@ -337,7 +326,7 @@ FITFIGURE
         <li><b>build</b><span>set up on hardware you own</span></li>
         <li><b>hand off</b><span>docs and training for your team</span></li>
       </ol>
-      <p class="callout">NixNet itself stays private: no public signup, zero open public ports. The constellation above is a frozen, sanitized snapshot. This page is the tour, not the door.</p>
+      <p class="callout">NixNet itself stays private: no public signup, zero open public ports. The constellation above is real data from my Grafana stack, captured as a sanitized snapshot on Dec 6, 2026. This page is the tour, not the door.</p>
     </div>
   </section>
 </main>

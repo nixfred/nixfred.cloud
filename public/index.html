@@ -32,11 +32,11 @@
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts.css?v=1b1053de">
-<link rel="stylesheet" href="/home.css?v=7feb9b13">
+<link rel="stylesheet" href="/home.css?v=c3c38e3a">
 <link rel="stylesheet" href="/accents.css?v=bade772e">
 <script src="/js/fleet-snapshot.js?v=f71da448" defer></script>
-<script src="/js/constellation.js?v=ac444766" defer></script>
-<script src="/js/home.js?v=0d8cb0b7" defer></script>
+<script src="/js/constellation.js?v=cb307c11" defer></script>
+<script src="/js/home.js?v=f2fcd09e" defer></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://nixfred.com/#fred","name":"Fred Nix","url":"https://nixfred.com/","sameAs":["https://x.com/nixfred","https://github.com/nixfred"],"jobTitle":"AI infrastructure architect","address":{"@type":"PostalAddress","addressLocality":"Atlanta","addressRegion":"GA","addressCountry":"US"}},{"@type":"ProfessionalService","name":"NixNet by Fred Nix","url":"https://nixfred.cloud/","founder":{"@id":"https://nixfred.com/#fred"},"description":"Private AI infrastructure on hardware you own: multi-user chat, an OpenAI-compatible API, MCP, agent sandboxes, observability and nightly backups. Designed, built and run by Fred Nix.","serviceType":["Private AI infrastructure","Local LLM and GPU setup","Proxmox builds","Observability with Grafana, Prometheus, Loki and Tempo","AI agent sandboxes","Secure private network access","Backup and recovery"]}]}
 </script>
@@ -57,23 +57,12 @@
   <section class="hero" id="top" aria-labelledby="hero-h">
     <canvas id="topo" aria-hidden="true"></canvas>
     <div class="veil" aria-hidden="true"></div>
-    <div id="topo-tip" class="topo-tooltip hidden" aria-hidden="true"></div>
-    <div class="hud" aria-hidden="true">
-      <span class="pill" id="topo-cam-status">3D AUTOPILOT · ORBIT</span>
-      <span class="pill flame" id="topo-topbw-badge">LARGEST PLANET: ...</span>
-    </div>
-    <div class="cam" id="topo-cam-presets" role="group" aria-label="Constellation camera">
-      <button type="button" data-preset="orbit" class="active">Orbit</button>
-      <button type="button" data-preset="top">Top-down</button>
-      <button type="button" data-preset="edge">Edge-on</button>
-      <button type="button" data-preset="topbw">Track busiest</button>
-      <button type="button" id="topo-auto-btn" class="active">Auto-Cam: ON</button>
-      <button type="button" id="topo-orbit-pause">Freeze Orbits</button>
-    </div>
     <div class="hero-copy">
       <p class="kicker mono"><span class="pulse" aria-hidden="true"></span>fred nix // private ai // rack to production</p>
+      <p class="data-badge mono">real data · pulled from my grafana stack</p>
       <h1 id="hero-h">I build private AI.<span class="l2">Then I run it.</span></h1>
-      <p class="lede">That is my lab orbiting behind this text. <b>hex</b>, a 128GB AI box, burns at the center. Sixteen machines circle it over an encrypted mesh, and every one of them is watched by a Grafana stack I built. Drag it. Pinch it. Tap a planet.</p>
+      <p class="lede">That is my lab orbiting behind this text. <b>hex</b>, a 128GB AI box, burns at the center. Sixteen machines circle it over an encrypted mesh, and every one of them is watched by a Grafana stack I built.</p>
+      <p class="snap-mini mono">snapshot · Dec 6, 2026 · live at <a href="https://graf.nixnet.dev">graf.nixnet.dev</a></p>
       <div class="ctas">
         <a class="btn primary" href="https://calendly.com/nixfred/a-free-1-hour-call-about-your-own-private-ai-cloud">Let's chat <span class="arr" aria-hidden="true">&rarr;</span></a>
         <a class="btn" href="#constellation">Inspect the fleet</a>
@@ -104,7 +93,7 @@
         <div>
           <h3 class="sr">Fleet roster</h3>
           <div class="roster" id="roster" role="group" aria-label="Pick a machine to inspect"><button type="button" class="a-ff6b00" data-host="hex" aria-pressed="true"><i aria-hidden="true"></i>hex</button><button type="button" class="a-ff8a2b" data-host="graf" aria-pressed="false"><i aria-hidden="true"></i>graf</button><button type="button" class="a-5ef2c0" data-host="ai" aria-pressed="false"><i aria-hidden="true"></i>ai</button><button type="button" class="a-38bdf8" data-host="larry" aria-pressed="false"><i aria-hidden="true"></i>larry</button><button type="button" class="a-a78bfa" data-host="nnm" aria-pressed="false"><i aria-hidden="true"></i>nnm</button><button type="button" class="a-5ef2c0" data-host="nixnet" aria-pressed="false"><i aria-hidden="true"></i>nixnet</button><button type="button" class="a-f59e0b" data-host="nixnet-jupyter" aria-pressed="false"><i aria-hidden="true"></i>nixnet-jupyter</button><button type="button" class="a-ec4899" data-host="ears" aria-pressed="false"><i aria-hidden="true"></i>ears</button><button type="button" class="a-38bdf8" data-host="pihole" aria-pressed="false"><i aria-hidden="true"></i>pihole</button><button type="button" class="a-f97316" data-host="cf-tunnel" aria-pressed="false"><i aria-hidden="true"></i>cf-tunnel</button><button type="button" class="a-5ef2c0" data-host="gus" aria-pressed="false"><i aria-hidden="true"></i>gus</button><button type="button" class="a-38bdf8" data-host="vic" aria-pressed="false"><i aria-hidden="true"></i>vic</button><button type="button" class="a-c084fc" data-host="fnix" aria-pressed="false"><i aria-hidden="true"></i>fnix</button><button type="button" class="a-a78bfa" data-host="whi" aria-pressed="false"><i aria-hidden="true"></i>whi</button><button type="button" class="a-38bdf8" data-host="for" aria-pressed="false"><i aria-hidden="true"></i>for</button><button type="button" class="a-f43f5e" data-host="red" aria-pressed="false"><i aria-hidden="true"></i>red</button></div>
-          <p class="snapnote">Data: a sanitized snapshot of the real fleet, frozen <span id="baked">Dec 6, 2026</span> from the public graf.nixnet.dev feed and replayed with gentle drift. No IPs, no internal URLs, no client workloads. The live, unfrozen version runs at <a href="https://graf.nixnet.dev">graf.nixnet.dev</a>.</p>
+          <p class="snapnote">Real data from my Grafana stack: a sanitized snapshot of the fleet, captured <span id="baked">Dec 6, 2026</span> from the public graf.nixnet.dev feed and replayed with gentle drift. No IPs, no internal URLs, no client workloads. Watch the live, real-time version at <a href="https://graf.nixnet.dev">graf.nixnet.dev</a>.</p>
         </div>
         <aside class="inspector" id="inspector" aria-live="polite"><div class="ihead"><h4>hex</h4><span class="tier-tag core">HYPERVISOR</span></div><p class="irole">Bare-Metal Proxmox VE &amp; AI Silicon Core</p><p class="ihw">Ryzen AI MAX+ 395 · 128 GB Unified · Radeon 8060S · Dual NVMe</p><p class="isum">Flagship local AI and virtualization node powering 40+ VMs/LXCs and 80 GB unified GPU inference.</p><dl><div><dt>cores</dt><dd>32</dd></div><div><dt>ram</dt><dd>124 GB</dd></div><div><dt>cpu</dt><dd>18%</dd></div><div><dt>tier</dt><dd>hex core</dd></div></dl><div class="a-ff6b00"><svg class="spark" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 29.2 L15.0 49.7 L30.0 19.7 L45.0 28.7 L60.0 26.8 L75.0 44.9 L90.0 36.8 L105.0 25.4 L120.0 13.0 L135.0 25.4 L150.0 2.0 L165.0 10.6 L180.0 4.4 L195.0 5.3 L210.0 23.0 L225.0 3.4 L240.0 16.3 L255.0 45.9 L270.0 52.6 L285.0 54.0 L300.0 51.6"/></svg></div><p class="snapnote">cpu trend at snapshot time · Linux x86_64</p></aside>
       </div>
@@ -448,7 +437,7 @@
         <li><b>build</b><span>set up on hardware you own</span></li>
         <li><b>hand off</b><span>docs and training for your team</span></li>
       </ol>
-      <p class="callout">NixNet itself stays private: no public signup, zero open public ports. The constellation above is a frozen, sanitized snapshot. This page is the tour, not the door.</p>
+      <p class="callout">NixNet itself stays private: no public signup, zero open public ports. The constellation above is real data from my Grafana stack, captured as a sanitized snapshot on Dec 6, 2026. This page is the tour, not the door.</p>
     </div>
   </section>
 </main>

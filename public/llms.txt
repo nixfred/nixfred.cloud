@@ -2,7 +2,7 @@
 
 > Fred Nix builds private AI and runs it himself. This site is his public showpiece: a 3D constellation of his real 16-node NixNet fleet orbiting hex (a 128GB Minisforum MS-S1 MAX, Ryzen AI MAX+ 395, Radeon 8060S iGPU), a self-hosted Grafana LGTM+P observability stack, a 70+ agent AI bot fleet with one shared memory, and the private AI stack he builds for companies on hardware they own: multi-user chat, an OpenAI-compatible API, an MCP server, image, voice and video generation, offline agent sandboxes and nightly backups, reached only over Tailscale with zero open public ports.
 
-This site is a public showcase page plus an offer page describing what you get. NixNet itself stays private: there is no public signup, no public API and no public endpoint here. The fleet data on the home page is a sanitized, frozen snapshot of the public graf.nixnet.dev feed (no IPs, no internal URLs, no client workloads), not a live feed. To talk about a build, let's chat.
+This site is a public showcase page plus an offer page describing what you get. NixNet itself stays private: there is no public signup, no public API and no public endpoint here. The constellation on the home page is real data from Fred's Grafana stack: a sanitized snapshot of the public graf.nixnet.dev feed, captured Dec 6, 2026 (no IPs, no internal URLs, no client workloads). It is not a live or real-time feed. The live version is at https://graf.nixnet.dev. To talk about a build, let's chat.
 
 ## Contact
 
@@ -11,7 +11,7 @@ This site is a public showcase page plus an offer page describing what you get. 
 
 ## Sections
 
-- [The constellation](https://nixfred.cloud/#constellation): an interactive 3D orrery ported from graf.nixnet.dev. hex is the star; Proxmox guests (graf, ai, larry, nnm, nixnet, nixnet-jupyter, ears, pihole, cf-tunnel) orbit closest, the workstations (gus, vic, fnix) ride the middle ring, and the cloud edge (whi, for, red) circles outside. Planet size tracks bandwidth. A roster and inspector give each machine's role, hardware, cores and memory.
+- [The constellation](https://nixfred.cloud/#constellation): a display-only 3D orrery ported from graf.nixnet.dev, showing real data from Fred's Grafana stack (snapshot, Dec 6, 2026). hex is the star; Proxmox guests (graf, ai, larry, nnm, nixnet, nixnet-jupyter, ears, pihole, cf-tunnel) orbit closest, the workstations (gus, vic, fnix) ride the middle ring, and the cloud edge (whi, for, red) circles outside. Planet size tracks bandwidth. A roster and inspector give each machine's role, hardware, cores and memory.
 - [What Fred can do](https://nixfred.cloud/#can): bare metal and Proxmox, local AI on his own silicon, observability across all five pillars, a zero-trust edge, a bot fleet with jobs, and Larry, an AI engineer that remembers.
 - [hex](https://nixfred.cloud/#hex): Minisforum MS-S1 MAX on Proxmox VE (AMD Ryzen AI MAX+ 395, 16 cores / 32 threads, 128 GB unified memory, Radeon 8060S iGPU with up to 80 GiB addressable, integrated NPU), silicon thermals and APU power, and all 36 VMs and LXCs on it.
 - [Fleet matrix](https://nixfred.cloud/#fleet): 16 machines across Debian, Arch/Omarchy, NixOS, Ubuntu and macOS, unified by Grafana Alloy over WireGuard.
