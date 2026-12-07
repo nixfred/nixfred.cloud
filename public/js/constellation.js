@@ -310,6 +310,29 @@
     ectx.fillStyle = '#000000';
     ectx.fillRect(0, 0, w, h);
 
+    // Procedural 3D topographic relief / storm-band bump map so spheres look sculpted, never flat!
+    const bumpC = document.createElement('canvas');
+    bumpC.width = w;
+    bumpC.height = h;
+    const bctx = bumpC.getContext('2d');
+    bctx.fillStyle = '#707070';
+    bctx.fillRect(0, 0, w, h);
+    for (let k = 0; k < 48; k++) {
+      const bx = rand() * w;
+      const by = 16 + rand() * (h - 32);
+      const rx = tier === 'workstation' || id === 'larry' ? 28 + rand() * 68 : 10 + rand() * 34;
+      const ry = tier === 'workstation' || id === 'larry' ? 4 + rand() * 11 : 10 + rand() * 26;
+      const bright = k % 2 === 0 ? 235 : 32;
+      const bg = bctx.createRadialGradient(bx, by, 1, bx, by, rx);
+      bg.addColorStop(0, `rgba(${bright},${bright},${bright},0.78)`);
+      bg.addColorStop(0.65, `rgba(${bright},${bright},${bright},0.22)`);
+      bg.addColorStop(1, 'rgba(112,112,112,0)');
+      bctx.fillStyle = bg;
+      bctx.beginPath();
+      bctx.ellipse(bx, by, rx, ry, 0, 0, Math.PI * 2);
+      bctx.fill();
+    }
+
     const baseCol = new THREE.Color(accentHex || '#5EF2C0');
     const darkCol = baseCol.clone().multiplyScalar(0.18);
     const midCol = baseCol.clone().multiplyScalar(0.64);
@@ -445,7 +468,8 @@
     diffTex.colorSpace = THREE.SRGBColorSpace;
     const emisTex = new THREE.CanvasTexture(emisC);
     emisTex.colorSpace = THREE.SRGBColorSpace;
-    return { map: diffTex, emissiveMap: emisTex };
+    const bumpTex = new THREE.CanvasTexture(bumpC);
+    return { map: diffTex, emissiveMap: emisTex, bumpMap: bumpTex };
   }
 
   function createCloudDeckTexture(THREE, seed) {
@@ -543,6 +567,8 @@
       this.topCpuNode = null;
       this.unifi = null;
       this.matrixEdges = [];
+      this.outwardPackets = [];
+      this.inViewport = true;
       this.directorShotIdx = 0;
       this.directorShotLabel = 'CELESTIAL SPHERE';
 
@@ -555,10 +581,10 @@
       this.cam = {
         yaw: 0.48,
         pitch: 0.34,
-        dist: 550,
+        dist: 755,
         targetYaw: 0.48,
         targetPitch: 0.34,
-        targetDist: 550,
+        targetDist: 755,
         focus: null,
         targetFocus: null,
         autoPilot: true,
@@ -578,9 +604,18 @@
 
       // Display-only on nixfred.cloud: no mouse, wheel or touch capture so the page scrolls.
       this.visible = true;
+      this.inViewport = true;
       if ('IntersectionObserver' in window) {
         const rootEl = canvas.parentElement || canvas;
-        new IntersectionObserver((es) => { this.visible = es[0].isIntersecting; }, { threshold: 0 }).observe(rootEl);
+        this._visObserver = new IntersectionObserver(
+          (entries) => {
+            const on = entries.some((e) => e.isIntersecting);
+            this.inViewport = on;
+            this.visible = on;
+          },
+          { rootMargin: '140px', threshold: 0 },
+        );
+        this._visObserver.observe(rootEl);
       }
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         this.orbitsPaused = true;
@@ -623,13 +658,16 @@
 
       this.camera = new THREE.PerspectiveCamera(46, 16 / 9, 2, 4800);
 
-      // Blazing hex PointLight + crisp cosmic fill & rim illumination
-      this.scene.add(new THREE.AmbientLight(0x3a5286, 1.08));
-      this.scene.add(new THREE.HemisphereLight(0x8ec5ff, 0x1a1536, 0.88));
-      const rimFill = new THREE.DirectionalLight(0x7cc4ff, 0.68);
-      rimFill.position.set(-220, 260, 320);
-      this.scene.add(rimFill);
-      this.sunLight = new THREE.PointLight(0xffbe74, 5.4, 1900, 0.14);
+      // Dramatic NASA-grade 3D PBR planetary lighting: deep shadow terminator + bright solar illumination + specular rim!
+      this.scene.add(new THREE.AmbientLight(0x162442, 0.26));
+      this.scene.add(new THREE.HemisphereLight(0x88ccff, 0x050814, 0.36));
+      const keyLight = new THREE.DirectionalLight(0xfff4e0, 2.55);
+      keyLight.position.set(-280, 360, 420);
+      this.scene.add(keyLight);
+      const rimBack = new THREE.DirectionalLight(0x4fc3f7, 1.15);
+      rimBack.position.set(340, -190, -340);
+      this.scene.add(rimBack);
+      this.sunLight = new THREE.PointLight(0xffb866, 11.5, 2500, 0.08);
       this.sunLight.position.set(0, 0, 0);
       this.scene.add(this.sunLight);
 
@@ -654,6 +692,7 @@
       this._buildShootingMeteors();
       this._buildGeodesicLatencyShells();
       this._buildPeerMatrix();
+      this._buildOutwardInternetStreams();
       this._buildPacketCloud();
       this._buildHexSun();
       this._buildUnifiWarpGate();
@@ -821,9 +860,9 @@
     _buildGeodesicLatencyShells() {
       const THREE = this.THREE;
       this.latencyShellDefs = [
-        { r: 150, label: '< 1 ms · HEX CORE', color: 0x5ef2c0, opacity: 0.14, tagVec: new THREE.Vector3(150 * 0.78, 150 * 0.56, 150 * 0.27) },
-        { r: 208, label: '1-15 ms · LAN / WIFI', color: 0x38bdf8, opacity: 0.13, tagVec: new THREE.Vector3(208 * 0.94, -208 * 0.22, -208 * 0.25) },
-        { r: 258, label: '35+ ms · CLOUD / WAN', color: 0xa78bfa, opacity: 0.14, tagVec: new THREE.Vector3(-258 * 0.72, -258 * 0.52, 258 * 0.45) },
+        { r: 218, label: '< 1 ms · HEX CORE', color: 0x5ef2c0, opacity: 0.14, tagVec: new THREE.Vector3(218 * 0.78, 218 * 0.56, 218 * 0.27) },
+        { r: 296, label: '1-15 ms · LAN / WIFI', color: 0x38bdf8, opacity: 0.13, tagVec: new THREE.Vector3(296 * 0.94, -296 * 0.22, -296 * 0.25) },
+        { r: 364, label: '35+ ms · CLOUD / WAN', color: 0xa78bfa, opacity: 0.14, tagVec: new THREE.Vector3(-364 * 0.72, -364 * 0.52, 364 * 0.45) },
       ];
 
       const makeCirclePoints = (r, segments = 96) => {
@@ -882,7 +921,7 @@
         vertexShader: SUN_VERT,
         fragmentShader: SUN_FRAG,
       });
-      const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(21, 56, 56), sunMat);
+      const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(42, 56, 56), sunMat);
       sunMesh.userData.hostId = 'hex';
       group.add(sunMesh);
 
@@ -900,13 +939,13 @@
         blending: THREE.AdditiveBlending,
         side: THREE.BackSide,
       });
-      const coronaMesh = new THREE.Mesh(new THREE.SphereGeometry(28, 40, 40), coronaMat);
+      const coronaMesh = new THREE.Mesh(new THREE.SphereGeometry(51, 40, 40), coronaMat);
       group.add(coronaMesh);
 
       // Spinning volumetric coronal god-ray billboard behind hex
       this.coronaRayUniforms = { uTime: { value: 0 }, uPower: { value: 0.55 } };
       const rayPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(132, 132),
+        new THREE.PlaneGeometry(188, 188),
         new THREE.ShaderMaterial({
           uniforms: this.coronaRayUniforms,
           vertexShader: CORONA_RAY_VERT,
@@ -921,21 +960,21 @@
       // 4 Animated 3D Magnetic Solar Prominence Loops arching off hex's boiling surface!
       const prominences = [];
       const promConfigs = [
-        { rot: [0.3, 0.2, 0.4], apex: 35, span: 1.05, speed: 3.4 },
-        { rot: [2.1, -1.2, 0.7], apex: 33, span: 0.95, speed: 4.1 },
-        { rot: [-1.1, 2.3, -0.5], apex: 36, span: 1.12, speed: 2.9 },
-        { rot: [0.9, -2.4, 1.8], apex: 32, span: 0.9, speed: 3.8 },
+        { rot: [0.3, 0.2, 0.4], apex: 56, span: 1.05, speed: 3.4 },
+        { rot: [2.1, -1.2, 0.7], apex: 53, span: 0.95, speed: 4.1 },
+        { rot: [-1.1, 2.3, -0.5], apex: 58, span: 1.12, speed: 2.9 },
+        { rot: [0.9, -2.4, 1.8], apex: 52, span: 0.9, speed: 3.8 },
       ];
       for (const pc of promConfigs) {
         const pts = [];
         for (let i = 0; i <= 20; i++) {
           const t = i / 20;
           const a = (t - 0.5) * pc.span;
-          const r = 19.5 + Math.sin(t * Math.PI) * (pc.apex - 19.5);
-          pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, Math.sin(t * Math.PI) * 5));
+          const r = 35.5 + Math.sin(t * Math.PI) * (pc.apex - 35.5);
+          pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, Math.sin(t * Math.PI) * 7));
         }
         const curve = new THREE.CatmullRomCurve3(pts);
-        const tubeGeo = new THREE.TubeGeometry(curve, 28, 0.75, 8, false);
+        const tubeGeo = new THREE.TubeGeometry(curve, 28, 1.05, 8, false);
         const pUniforms = {
           uTime: { value: 0 },
           uSpeed: { value: pc.speed },
@@ -959,14 +998,14 @@
 
       // Twin counter-rotating 3D plasma gyroscope rings
       const gyro1 = new THREE.Mesh(
-        new THREE.TorusGeometry(33.5, 0.52, 12, 96),
+        new THREE.TorusGeometry(53, 0.68, 12, 96),
         new THREE.MeshBasicMaterial({ color: 0xffa03c, transparent: true, opacity: 0.54, blending: THREE.AdditiveBlending, depthWrite: false }),
       );
       gyro1.rotation.set(1.12, 0.35, 0.2);
       group.add(gyro1);
 
       const gyro2 = new THREE.Mesh(
-        new THREE.TorusGeometry(38.5, 0.36, 10, 96),
+        new THREE.TorusGeometry(60, 0.48, 10, 96),
         new THREE.MeshBasicMaterial({ color: 0x5ef2c0, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false }),
       );
       gyro2.rotation.set(-0.85, 0.9, 0.45);
@@ -976,11 +1015,11 @@
       const hexMoons = [];
       ['#FFB347', '#5EF2C0'].forEach((mc, mi) => {
         const mMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(1.5, 16, 16),
+          new THREE.SphereGeometry(2.1, 16, 16),
           new THREE.MeshBasicMaterial({ color: new THREE.Color(mc) }),
         );
         group.add(mMesh);
-        hexMoons.push({ mesh: mMesh, dist: 45 + mi * 7, angle: mi * 3.1, speed: 0.65 - mi * 0.14, tilt: mi === 0 ? 0.45 : -0.52 });
+        hexMoons.push({ mesh: mMesh, dist: 68 + mi * 8, angle: mi * 3.1, speed: 0.65 - mi * 0.14, tilt: mi === 0 ? 0.45 : -0.52 });
       });
 
       this.hexRig = { group, sunMesh, coronaMesh, coronaMat, rayPlane, prominences, gyro1, gyro2, hexMoons };
@@ -992,7 +1031,7 @@
      */
     _buildUnifiWarpGate() {
       const THREE = this.THREE;
-      const pos = new THREE.Vector3(-232, 92, 134);
+      const pos = new THREE.Vector3(-355, 148, 200);
       const group = new THREE.Group();
       group.position.copy(pos);
       group.lookAt(0, 0, 0);
@@ -1000,7 +1039,7 @@
 
       // Outer structural cyan energy ring + inner counter-rotating mint ring + amber beacon rim
       const outerRing = new THREE.Mesh(
-        new THREE.TorusGeometry(20, 1.35, 16, 64),
+        new THREE.TorusGeometry(26, 1.65, 16, 64),
         new THREE.MeshStandardMaterial({
           color: 0x38bdf8,
           emissive: 0x38bdf8,
@@ -1013,13 +1052,13 @@
       group.add(outerRing);
 
       const innerRing = new THREE.Mesh(
-        new THREE.TorusGeometry(15.2, 0.75, 12, 56),
+        new THREE.TorusGeometry(19.6, 0.95, 12, 56),
         new THREE.MeshBasicMaterial({ color: 0x5ef2c0, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false }),
       );
       group.add(innerRing);
 
       const accentRing = new THREE.Mesh(
-        new THREE.TorusGeometry(23.5, 0.4, 10, 48),
+        new THREE.TorusGeometry(30.5, 0.52, 10, 48),
         new THREE.MeshBasicMaterial({ color: 0xff8a2b, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
       );
       accentRing.rotation.x = 0.35;
@@ -1028,7 +1067,7 @@
       // Swirling GLSL Quantum Event-Horizon Portal Disc
       this.portalUniforms = { uTime: { value: 0 }, uFlow: { value: 0.25 } };
       const portalDisc = new THREE.Mesh(
-        new THREE.PlaneGeometry(31, 31),
+        new THREE.PlaneGeometry(40, 40),
         new THREE.ShaderMaterial({
           uniforms: this.portalUniforms,
           vertexShader: PORTAL_VERT,
@@ -1043,9 +1082,9 @@
       group.add(portalDisc);
 
       // Volumetric 3D GLSL Plasma Conduit beaming live WAN traffic from UDR7 Warp-Gate -> hex!
-      const mid = pos.clone().multiplyScalar(0.5).add(new THREE.Vector3(0, 38, -22));
+      const mid = pos.clone().multiplyScalar(0.5).add(new THREE.Vector3(0, 52, -28));
       const wanCurve = new THREE.QuadraticBezierCurve3(pos.clone(), mid, new THREE.Vector3(0, 0, 0));
-      const wanTubeGeo = new THREE.TubeGeometry(wanCurve, 44, 1.35, 10, false);
+      const wanTubeGeo = new THREE.TubeGeometry(wanCurve, 44, 1.8, 10, false);
       this.wanConduitUniforms = {
         uTime: { value: 0 },
         uSpeed: { value: 3.0 },
@@ -1109,6 +1148,98 @@
       this.peerMatrixLines = new THREE.LineSegments(geo, mat);
       this.peerMatrixLines.frustumCulled = false;
       this.linksGroup.add(this.peerMatrixLines);
+    }
+
+    /**
+     * True Network Topology Internet Routing:
+     * 1) Planet <-> UniFi UDR7 Warp-Gate WAN Feeder Lines (all planet Internet traffic routes THROUGH UDR7!)
+     * 2) UniFi UDR7 Warp-Gate ONLY -> Outward Deep-Space Interstellar WAN Plume shooting radially AWAY from hex!
+     */
+    _buildOutwardInternetStreams() {
+      const THREE = this.THREE;
+
+      // 1. Planet <-> UniFi UDR7 WAN Feeder Lines (single batched draw call)
+      this.maxWanFeeders = 24;
+      const fPos = new Float32Array(this.maxWanFeeders * 2 * 3);
+      const fCol = new Float32Array(this.maxWanFeeders * 2 * 3);
+      const fGeo = new THREE.BufferGeometry();
+      fGeo.setAttribute('position', new THREE.Float32BufferAttribute(fPos, 3));
+      fGeo.setAttribute('color', new THREE.Float32BufferAttribute(fCol, 3));
+      fGeo.setDrawRange(0, 0);
+      this.wanFeederLines = new THREE.LineSegments(
+        fGeo,
+        new THREE.LineBasicMaterial({
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.52,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      this.wanFeederLines.frustumCulled = false;
+      this.linksGroup.add(this.wanFeederLines);
+
+      // 2. UniFi UDR7 ONLY -> Outward Radial Deep-Space WAN Plume (7 flared rays shooting away from hex)
+      this.maxOutwardRays = 12;
+      const rPos = new Float32Array(this.maxOutwardRays * 2 * 3);
+      const rCol = new Float32Array(this.maxOutwardRays * 2 * 3);
+      const rGeo = new THREE.BufferGeometry();
+      rGeo.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
+      rGeo.setAttribute('color', new THREE.Float32BufferAttribute(rCol, 3));
+      rGeo.setDrawRange(0, 0);
+      this.outwardRays = new THREE.LineSegments(
+        rGeo,
+        new THREE.LineBasicMaterial({
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.78,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      this.outwardRays.frustumCulled = false;
+      this.linksGroup.add(this.outwardRays);
+
+      // 3. Batched GPU packet orbs + laser tracer streaks for BOTH Planet <-> UDR7 feeders AND UDR7 -> Outer Universe
+      this.maxOutwardPackets = 160;
+      const pPos = new Float32Array(this.maxOutwardPackets * 3);
+      const pCol = new Float32Array(this.maxOutwardPackets * 3);
+      const pSiz = new Float32Array(this.maxOutwardPackets);
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
+      pGeo.setAttribute('aColor', new THREE.Float32BufferAttribute(pCol, 3));
+      pGeo.setAttribute('aSize', new THREE.Float32BufferAttribute(pSiz, 1));
+      this.outwardPacketPoints = new THREE.Points(
+        pGeo,
+        new THREE.ShaderMaterial({
+          vertexShader: PACKET_VERT,
+          fragmentShader: PACKET_FRAG,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      this.outwardPacketPoints.frustumCulled = false;
+      this.linksGroup.add(this.outwardPacketPoints);
+
+      const sPos = new Float32Array(this.maxOutwardPackets * 2 * 3);
+      const sCol = new Float32Array(this.maxOutwardPackets * 2 * 3);
+      const sGeo = new THREE.BufferGeometry();
+      sGeo.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
+      sGeo.setAttribute('color', new THREE.Float32BufferAttribute(sCol, 3));
+      sGeo.setDrawRange(0, 0);
+      this.outwardPacketStreaks = new THREE.LineSegments(
+        sGeo,
+        new THREE.LineBasicMaterial({
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.94,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      this.outwardPacketStreaks.frustumCulled = false;
+      this.linksGroup.add(this.outwardPacketStreaks);
     }
 
     _buildPacketCloud() {
@@ -1217,10 +1348,10 @@
         if (this.cam.targetFocus) this.cam.targetFocus.set(0, 0, 0);
       } else if (preset === 'topbw') {
         this.cam.targetPitch = 0.28;
-        this.cam.targetDist = this.w < 640 ? 275 : 205;
+        this.cam.targetDist = this.w < 640 ? 375 : 290;
       } else if (preset === 'warpgate') {
         this.cam.targetPitch = 0.26;
-        this.cam.targetDist = this.w < 640 ? 255 : 195;
+        this.cam.targetDist = this.w < 640 ? 355 : 280;
         if (this.warpGate && this.cam.targetFocus) {
           this.cam.targetFocus.copy(this.warpGate.pos).multiplyScalar(0.76);
         }
@@ -1237,7 +1368,7 @@
     }
 
     _defaultDist() {
-      return this.w < 640 ? 695 : 550;
+      return this.w < 640 ? 880 : 755;
     }
 
     _fmtLatency(ms) {
@@ -1252,15 +1383,15 @@
       const logMin = Math.log10(0.04);
       const logMax = Math.log10(70);
       const frac = Math.max(0, Math.min(1.04, (Math.log10(clamped) - logMin) / (logMax - logMin)));
-      return 68 + frac * 190;
+      return 112 + frac * 248;
     }
 
     _cpuToPhysics(cpuPct, orbitR) {
       const pct = Math.max(0, Math.min(100, Number.isFinite(cpuPct) ? cpuPct : 0));
       const cpuNorm = Math.pow(pct / 100, 0.72);
       // True 3D tangential speed (world units/sec) driven purely by CPU load so speed is visually honest across shells
-      const linearSpeed = 7.5 + cpuNorm * 62;
-      const angularSpeed = Math.max(0.032, Math.min(0.54, linearSpeed / Math.max(68, orbitR)));
+      const linearSpeed = 11 + cpuNorm * 88;
+      const angularSpeed = Math.max(0.032, Math.min(0.48, linearSpeed / Math.max(112, orbitR)));
       const spinSpeed = 0.1 + cpuNorm * 1.65;
       const trailPts = Math.round(10 + cpuNorm * 34);
       return { cpuPct: pct, cpuNorm, linearSpeed, angularSpeed, spinSpeed, trailPts };
@@ -1309,36 +1440,40 @@
       this.planetsGroup.add(group);
 
       const accent = n.accent || '#5EF2C0';
-      const { map, emissiveMap } = createPlanetTextures(THREE, n.id, n.tier, accent);
+      const { map, emissiveMap, bumpMap } = createPlanetTextures(THREE, n.id, n.tier, accent);
 
       const spinAxis = new THREE.Group();
       spinAxis.rotation.z = (((rank * 41) % 100) / 100 - 0.5) * 0.45;
       group.add(spinAxis);
 
+      // True sculpted 3D PBR planet shader: glossy specular + procedural relief bumpMap + night-side circuit glow
       const bodyMat = new THREE.MeshStandardMaterial({
         map,
         emissiveMap,
         emissive: new THREE.Color(accent),
-        emissiveIntensity: n.tier === 'hex-guest' ? 1.25 : 0.74,
-        roughness: n.tier === 'workstation' ? 0.44 : 0.54,
-        metalness: n.tier === 'hex-guest' ? 0.18 : 0.08,
+        emissiveIntensity: n.tier === 'hex-guest' ? 0.36 : 0.2,
+        bumpMap,
+        bumpScale: 0.28,
+        roughness: n.tier === 'workstation' || n.id === 'larry' ? 0.26 : 0.36,
+        metalness: n.tier === 'hex-guest' ? 0.22 : 0.14,
       });
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 36), bodyMat);
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 44, 44), bodyMat);
       mesh.userData.hostId = n.id;
       spinAxis.add(mesh);
 
-      // Counter-rotating 3D atmospheric cloud-deck layer on gas giants (vic, gus, fnix, larry)!
+      // Counter-rotating 3D atmospheric cloud-deck layer for rich spherical depth parallax!
       let cloudMesh = null;
-      if (n.tier === 'workstation' || n.id === 'larry') {
+      if (n.tier === 'workstation' || n.id === 'larry' || n.id === 'graf' || n.id === 'nixnet' || n.id === 'whi') {
         const cloudTex = createCloudDeckTexture(THREE, hashString(n.id) + 99);
         cloudMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(1.045, 28, 28),
+          new THREE.SphereGeometry(1.045, 32, 32),
           new THREE.MeshStandardMaterial({
             map: cloudTex,
             transparent: true,
-            opacity: 0.7,
+            opacity: n.tier === 'workstation' || n.id === 'larry' ? 0.72 : 0.48,
             depthWrite: false,
-            roughness: 0.9,
+            roughness: 0.85,
+            metalness: 0.04,
           }),
         );
         spinAxis.add(cloudMesh);
@@ -1379,12 +1514,12 @@
       if (n.id === 'graf' || n.id === 'fnix' || n.id === 'ai' || n.id === 'larry') {
         const ringColor = n.id === 'graf' ? '#FF8A2B' : n.id === 'fnix' ? '#C084FC' : n.id === 'ai' ? '#5EF2C0' : '#38BDF8';
         const ringTex = createRingTexture(THREE, ringColor);
-        const rGeo = new THREE.RingGeometry(1.42, 2.28, 64);
+        const rGeo = new THREE.RingGeometry(1.3, 1.84, 64);
         const posAttr = rGeo.attributes.position;
         const uvAttr = rGeo.attributes.uv;
         for (let i = 0; i < posAttr.count; i++) {
           const rad = Math.hypot(posAttr.getX(i), posAttr.getY(i));
-          uvAttr.setXY(i, (rad - 1.42) / (2.28 - 1.42), 0.5);
+          uvAttr.setXY(i, (rad - 1.3) / (1.84 - 1.3), 0.5);
         }
         const rMat = new THREE.MeshBasicMaterial({
           map: ringTex,
@@ -1412,10 +1547,10 @@
               : [];
 
       moonPalette.forEach((mc, mi) => {
-        const dist = 2.45 + mi * 0.4;
+        const dist = 1.46 + mi * 0.18;
         const tilt = (mi % 2 === 0 ? 1 : -1) * (0.28 + mi * 0.16);
         const mMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.2, 14, 14),
+          new THREE.SphereGeometry(0.11, 14, 14),
           new THREE.MeshBasicMaterial({ color: new THREE.Color(mc) }),
         );
         group.add(mMesh);
@@ -1654,8 +1789,8 @@
             inc: 0,
             targetInc: 0,
             nodeYaw: 0,
-            size: 21,
-            targetSize: 21,
+            size: 42,
+            targetSize: 42,
             bw: hexBw,
             bwNorm: powerNorm,
             pos: new this.THREE.Vector3(0, 0, 0),
@@ -1680,18 +1815,19 @@
         const bw = this._nodeBandwidth(n);
         const latMs = Number.isFinite(n.latencyMs) && n.latencyMs > 0 ? n.latencyMs : 0.4;
 
-        // 1. DISTANCE = Live ICMP RTT Latency from hex (minimal 4.5-unit separation preserves true latency shells!)
+        // 1. DISTANCE = Live ICMP RTT Latency from hex (minimal 9-unit clearance for large spheres while staying in true shells)
         let targetOrbitR = this._latencyToRawOrbitR(latMs);
-        if (prevLaneR > 0 && targetOrbitR < prevLaneR + 4.5) {
-          targetOrbitR = prevLaneR + 4.5;
+        if (prevLaneR > 0 && targetOrbitR < prevLaneR + 9) {
+          targetOrbitR = prevLaneR + 9;
         }
         prevLaneR = targetOrbitR;
 
-        // 2. SIZE = Live Total Network Bandwidth (pure 3.8..15.2 radius -> 4x diameter / 64x volume range)
+        // 2. SIZE = Live Total Network Bandwidth scaled cleanly so every planet holds its name + speeds inside!
         const logScore = Math.min(1, Math.log10(Math.max(1500, bw) / 1500) / 4.5);
         const relScore = maxBw > 0 ? Math.pow(bw / maxBw, 0.5) : 0;
         const bwFactor = Math.min(1, logScore * 0.42 + relScore * 0.58);
-        const targetRadius = 3.8 + bwFactor * 11.4;
+        const nameFloor = 17.5 + Math.min(5.2, Math.max(0, n.id.length - 4) * 0.72);
+        const targetRadius = nameFloor + bwFactor * 17.0;
 
         // 3. SPEED = Live CPU Utilization (%) driving orbital tangential speed, axial spin, & comet wake
         const cpuPhys = this._cpuToPhysics(n.cpuPct, targetOrbitR);
@@ -1751,6 +1887,7 @@
 
       this._syncMatrixEdges();
       this._syncPackets();
+      this._syncOutwardPackets();
       this._applyVisibility();
       this._syncHudBadges();
     }
@@ -1962,6 +2099,86 @@
       this.packets = next.slice(0, this.maxPackets);
     }
 
+    /**
+     * Populates true network topology Internet streams:
+     * 1) Planet <-> UniFi UDR7 Warp-Gate feeder packets (all planet Internet traffic goes THROUGH UDR7!)
+     * 2) UniFi UDR7 ONLY -> Deep Outer Universe outward plume (amber outbound TX / cyan inbound RX)
+     */
+    _syncOutwardPackets() {
+      const THREE = this.THREE;
+      const prevT = new Map();
+      for (const old of this.outwardPackets) {
+        if (old.key) prevT.set(old.key, old.t);
+      }
+      const next = [];
+      const wanTotalMbps = this.unifi && this.unifi.available ? this.unifi.wan.totalBps / 1e6 : 14;
+      const wanRxMbps = this.unifi && this.unifi.available ? this.unifi.wan.rxBps / 1e6 : 10;
+      const wanTxMbps = this.unifi && this.unifi.available ? this.unifi.wan.txBps / 1e6 : 4;
+      const wanNorm = Math.min(1, Math.log10(Math.max(1, wanTotalMbps)) / 2.4);
+      const rxBoost = Math.min(1, Math.log10(Math.max(0.5, wanRxMbps) * 2) / 2.4);
+      const txBoost = Math.min(1, Math.log10(Math.max(0.5, wanTxMbps) * 2) / 2.4);
+
+      // 1. SOLE Internet Gateway -> Outward Universe radial plume (UniFi UDR7 ONLY!)
+      const udrRayCount = 52;
+      const fanAngles = [0, -0.07, 0.07, -0.14, 0.14, -0.21, 0.21];
+      for (let i = 0; i < udrRayCount; i++) {
+        const outbound = i % 2 === 0;
+        const key = `udr-space#${i}`;
+        const fan = fanAngles[i % fanAngles.length];
+        const fanY = ((((i * 7) % 5) - 2) / 2) * 0.13;
+        const dirBoost = outbound ? txBoost : rxBoost;
+        next.push({
+          key,
+          mode: 'space',
+          outbound,
+          reach: 460,
+          fan,
+          fanY,
+          t: prevT.has(key) ? prevT.get(key) : (i / udrRayCount + Math.random() * 0.1) % 1,
+          speed: 0.28 + dirBoost * 0.44 + ((i * 0.029) % 0.12),
+          tailLen: 0.085 + dirBoost * 0.085,
+          color: new THREE.Color(outbound ? '#FFB347' : '#38BDF8'),
+          size: (outbound ? 8.6 : 8.2) + dirBoost * 4.2,
+        });
+      }
+
+      // 2. All Planet Internet Traffic routing directly THROUGH the UniFi UDR7 Warp-Gate!
+      const wanPeers = [...this.planets.values()].filter((p) => p.id !== 'hex');
+      for (const p of wanPeers) {
+        const isPrimaryWan =
+          p.id === 'cf-tunnel' ||
+          p.id === 'nixnet' ||
+          p.id === 'whi' ||
+          p.id === 'for' ||
+          p.id === 'red' ||
+          p.id === 'pihole' ||
+          p.node.tier === 'workstation' ||
+          p.id === 'larry';
+        const cnt = p.id === 'cf-tunnel' || p.id === 'vic' || p.id === 'fnix' || p.id === 'larry'
+          ? 6
+          : isPrimaryWan
+            ? 4
+            : 2;
+        for (let c = 0; c < cnt; c++) {
+          const outbound = c % 2 === 0; // outbound: planet -> UDR7; inbound: UDR7 -> planet
+          const key = `feeder:${p.id}#${c}`;
+          next.push({
+            key,
+            mode: 'feeder',
+            hostId: p.id,
+            outbound,
+            t: prevT.has(key) ? prevT.get(key) : (c / cnt + Math.random() * 0.15) % 1,
+            speed: 0.24 + (p.bwNorm || 0) * 0.34 + wanNorm * 0.16 + ((c * 0.031) % 0.09),
+            tailLen: 0.075 + (p.bwNorm || 0) * 0.06,
+            color: new THREE.Color(outbound ? '#FFB347' : '#38BDF8'),
+            size: 6.4 + (p.bwNorm || 0) * 3.8,
+          });
+        }
+      }
+
+      this.outwardPackets = next.slice(0, this.maxOutwardPackets);
+    }
+
     _syncHudBadges() {
       const camBadge = document.getElementById('topo-cam-status');
       const autoBtn = document.getElementById('topo-auto-btn');
@@ -2089,9 +2306,9 @@
     _resize() {
       const parent = this.canvas.parentElement || this.canvas;
       const rect = parent.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, this.w < 640 ? 1.5 : 2);
       this.w = Math.max(320, rect.width);
       this.h = Math.max(420, rect.height);
-      const dpr = Math.min(window.devicePixelRatio || 1, this.w < 640 ? 1.5 : 2);
 
       if (this.webglReady) {
         this.renderer.setPixelRatio(dpr);
@@ -2140,7 +2357,7 @@
 
         const role = document.createElement('div');
         role.className = 'tt-role';
-        role.textContent = 'Live Internet WAN + Wired & Wi-Fi 7 LAN Gateway';
+        role.textContent = 'Internet WAN + Wired & Wi-Fi 7 LAN Gateway';
         this.tooltip.appendChild(role);
 
         if (u && u.available && window.GrafCharts) {
@@ -2224,7 +2441,7 @@
       const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
       this.lastTime = now;
 
-      if (!document.hidden && this.visible !== false && this.webglReady) {
+      if (!document.hidden && this.webglReady && this.inViewport) {
         this._step(dt, now);
         this.renderer.render(this.scene, this.camera);
         this._drawHudOverlay(now);
@@ -2317,7 +2534,7 @@
         this.hexRig.gyro1.rotation.y += dt * 0.15;
         this.hexRig.gyro2.rotation.x -= dt * 0.19;
         this.hexRig.gyro2.rotation.z -= dt * 0.13;
-        this.sunLight.intensity = 4.5 + powerNorm * 1.6;
+        this.sunLight.intensity = 9.0 + powerNorm * 2.8;
 
         for (const m of this.hexRig.hexMoons) {
           if (!this.orbitsPaused) m.angle += m.speed * dt;
@@ -2554,8 +2771,8 @@
         const evalPacketPos = (pk, aPos, bPos, tVal, out) => {
           if (pk.kind === 'alloy' || pk.from === '__unifi_gate__') {
             const mx = (aPos.x + bPos.x) * 0.5;
-            const my = (aPos.y + bPos.y) * 0.5 + (pk.from === '__unifi_gate__' ? 38 : 34);
-            const mz = (aPos.z + bPos.z) * 0.5 + (pk.from === '__unifi_gate__' ? -22 : 0);
+            const my = (aPos.y + bPos.y) * 0.5 + (pk.from === '__unifi_gate__' ? 52 : 34);
+            const mz = (aPos.z + bPos.z) * 0.5 + (pk.from === '__unifi_gate__' ? -28 : 0);
             const inv = 1 - tVal;
             out.x = inv * inv * aPos.x + 2 * inv * tVal * mx + tVal * tVal * bPos.x;
             out.y = inv * inv * aPos.y + 2 * inv * tVal * my + tVal * tVal * bPos.y;
@@ -2610,6 +2827,163 @@
         stColAttr.needsUpdate = true;
       }
 
+      // 6b. True Network Topology WAN Routing: ALL Planet Internet traffic -> UniFi UDR7 -> Outward Universe ONLY!
+      if (this.warpGate && this.wanFeederLines && this.outwardRays && this.outwardPacketPoints && this.outwardPacketStreaks) {
+        const showOutward = this.flowFilter === 'both' || this.flowFilter === 'mesh';
+        this.wanFeederLines.visible = showOutward;
+        this.outwardRays.visible = showOutward;
+        this.outwardPacketPoints.visible = showOutward;
+        this.outwardPacketStreaks.visible = showOutward;
+
+        if (showOutward) {
+          const gPos = this.warpGate.pos;
+          const gateHover = this.hoveredId === '__unifi_gate__';
+
+          // A) Planet <-> UniFi UDR7 WAN Feeder Lines (every visible planet routes Internet via UDR7!)
+          const fPos = this.wanFeederLines.geometry.attributes.position;
+          const fCol = this.wanFeederLines.geometry.attributes.color;
+          let fIdx = 0;
+          for (const p of this.planets.values()) {
+            if (p.id === 'hex' || !this._isPlanetVisible(p) || fIdx >= this.maxWanFeeders) continue;
+            const isHot = gateHover || this.hoveredId === p.id;
+            const isEdge = p.node.tier === 'edge' || p.id === 'cf-tunnel' || p.id === 'nixnet';
+            const strength = isHot ? 0.92 : isEdge ? 0.34 + (p.bwNorm || 0) * 0.24 : 0.14 + (p.bwNorm || 0) * 0.3;
+            const v0 = fIdx * 2;
+            const v1 = v0 + 1;
+            fPos.setXYZ(v0, p.pos.x, p.pos.y, p.pos.z);
+            fPos.setXYZ(v1, gPos.x, gPos.y, gPos.z);
+            // Warm amber at planet egress -> electric cyan entering UDR7 Warp-Gate
+            fCol.setXYZ(v0, 0.96 * strength, 0.62 * strength, 0.22 * strength);
+            fCol.setXYZ(v1, 0.22 * strength, 0.82 * strength, 1.0 * strength);
+            fIdx++;
+          }
+          this.wanFeederLines.geometry.setDrawRange(0, fIdx * 2);
+          fPos.needsUpdate = true;
+          fCol.needsUpdate = true;
+
+          // B) UniFi UDR7 ONLY -> Outward Deep-Space WAN Plume (7 flared rays shooting straight AWAY from hex!)
+          const rPos = this.outwardRays.geometry.attributes.position;
+          const rCol = this.outwardRays.geometry.attributes.color;
+          const gLen = gPos.length() || 1;
+          const dx = gPos.x / gLen;
+          const dy = gPos.y / gLen;
+          const dz = gPos.z / gLen;
+          let ux = -dz;
+          let uz = dx;
+          const ulen = Math.hypot(ux, uz) || 1;
+          ux /= ulen;
+          uz /= ulen;
+
+          const udrFans = [
+            { f: 0, fy: 0, s: 0.92, col: [0.22, 0.88, 1.0] },
+            { f: -0.08, fy: 0.05, s: 0.62, col: [1.0, 0.68, 0.24] },
+            { f: 0.08, fy: -0.05, s: 0.62, col: [0.35, 0.95, 0.78] },
+            { f: -0.16, fy: -0.07, s: 0.4, col: [0.22, 0.78, 1.0] },
+            { f: 0.16, fy: 0.07, s: 0.4, col: [1.0, 0.6, 0.2] },
+            { f: -0.23, fy: 0.1, s: 0.26, col: [0.35, 0.9, 0.82] },
+            { f: 0.23, fy: -0.1, s: 0.26, col: [1.0, 0.68, 0.28] },
+          ];
+          const reach = 460;
+          let rayIdx = 0;
+          for (const rf of udrFans) {
+            const rx = dx + ux * rf.f;
+            const ry = dy + rf.fy;
+            const rz = dz + uz * rf.f;
+            const rl = Math.hypot(rx, ry, rz) || 1;
+            const v0 = rayIdx * 2;
+            const v1 = v0 + 1;
+            rPos.setXYZ(v0, gPos.x, gPos.y, gPos.z);
+            rPos.setXYZ(v1, gPos.x + (rx / rl) * reach, gPos.y + (ry / rl) * reach, gPos.z + (rz / rl) * reach);
+            rCol.setXYZ(v0, rf.col[0] * rf.s, rf.col[1] * rf.s, rf.col[2] * rf.s);
+            rCol.setXYZ(v1, 0, 0, 0);
+            rayIdx++;
+          }
+          this.outwardRays.geometry.setDrawRange(0, rayIdx * 2);
+          rPos.needsUpdate = true;
+          rCol.needsUpdate = true;
+
+          // C) Batched bidirectional laser-streak packets:
+          //    mode='space'  -> UniFi UDR7 ONLY <-> Deep Outer Universe (radial away from hex!)
+          //    mode='feeder' -> Every Planet <-> UniFi UDR7 Warp-Gate!
+          const pPos = this.outwardPacketPoints.geometry.attributes.position;
+          const pCol = this.outwardPacketPoints.geometry.attributes.aColor;
+          const pSiz = this.outwardPacketPoints.geometry.attributes.aSize;
+          const sPos = this.outwardPacketStreaks.geometry.attributes.position;
+          const sCol = this.outwardPacketStreaks.geometry.attributes.color;
+          let pidx = 0;
+
+          for (const pk of this.outwardPackets) {
+            if (pidx >= this.maxOutwardPackets) break;
+            let hx;
+            let hy;
+            let hz;
+            let tx;
+            let ty;
+            let tz;
+            let fade = 1;
+
+            if (pk.mode === 'space') {
+              const rx = dx + ux * pk.fan;
+              const ry = dy + pk.fanY;
+              const rz = dz + uz * pk.fan;
+              const rl = Math.hypot(rx, ry, rz) || 1;
+              const ndx = rx / rl;
+              const ndy = ry / rl;
+              const ndz = rz / rl;
+
+              pk.t = (pk.t + pk.speed * dt) % 1;
+              const headFrac = pk.outbound ? pk.t : 1 - pk.t;
+              const tailFrac = pk.outbound ? Math.max(0, pk.t - pk.tailLen) : Math.min(1, 1 - pk.t + pk.tailLen);
+              hx = gPos.x + ndx * (headFrac * pk.reach);
+              hy = gPos.y + ndy * (headFrac * pk.reach);
+              hz = gPos.z + ndz * (headFrac * pk.reach);
+              tx = gPos.x + ndx * (tailFrac * pk.reach);
+              ty = gPos.y + ndy * (tailFrac * pk.reach);
+              tz = gPos.z + ndz * (tailFrac * pk.reach);
+              fade = Math.sin(pk.t * Math.PI);
+            } else {
+              const p = this.planets.get(pk.hostId);
+              if (!p || !this._isPlanetVisible(p)) continue;
+              pk.t = (pk.t + pk.speed * dt) % 1;
+              const a = pk.outbound ? p.pos : gPos;
+              const b = pk.outbound ? gPos : p.pos;
+              const tailT = Math.max(0, pk.t - pk.tailLen);
+              hx = a.x + (b.x - a.x) * pk.t;
+              hy = a.y + (b.y - a.y) * pk.t;
+              hz = a.z + (b.z - a.z) * pk.t;
+              tx = a.x + (b.x - a.x) * tailT;
+              ty = a.y + (b.y - a.y) * tailT;
+              tz = a.z + (b.z - a.z) * tailT;
+              fade = 0.88;
+            }
+
+            pPos.setXYZ(pidx, hx, hy, hz);
+            pCol.setXYZ(pidx, pk.color.r * fade, pk.color.g * fade, pk.color.b * fade);
+            pSiz.setX(pidx, pk.size * (0.45 + 0.55 * fade));
+
+            const sv0 = pidx * 2;
+            const sv1 = sv0 + 1;
+            sPos.setXYZ(sv0, tx, ty, tz);
+            sPos.setXYZ(sv1, hx, hy, hz);
+            sCol.setXYZ(sv0, pk.color.r * 0.06, pk.color.g * 0.06, pk.color.b * 0.06);
+            sCol.setXYZ(
+              sv1,
+              Math.min(1, (pk.color.r * 0.72 + 0.32) * fade),
+              Math.min(1, (pk.color.g * 0.72 + 0.32) * fade),
+              Math.min(1, (pk.color.b * 0.72 + 0.32) * fade),
+            );
+            pidx++;
+          }
+          for (let i = pidx; i < this.maxOutwardPackets; i++) pSiz.setX(i, 0);
+          this.outwardPacketStreaks.geometry.setDrawRange(0, pidx * 2);
+          pPos.needsUpdate = true;
+          pCol.needsUpdate = true;
+          pSiz.needsUpdate = true;
+          sPos.needsUpdate = true;
+          sCol.needsUpdate = true;
+        }
+      }
+
       // 7. Expanding 3D shockwave ripples
       for (let i = this.ripples.length - 1; i >= 0; i--) {
         const rip = this.ripples[i];
@@ -2651,20 +3025,20 @@
             if (gp) this.cam.targetFocus.copy(gp.pos).multiplyScalar(0.35);
             else this.cam.targetFocus.set(0, 0, 0);
             this.cam.targetPitch = 0.2 + Math.sin(sec * 0.5) * 0.18;
-            this.cam.targetDist = this.w < 640 ? 310 : 235;
+            this.cam.targetDist = this.w < 640 ? 410 : 335;
           } else if (shotIdx === 2 && this.topBwNode) {
             // Shot 3: Top-Bandwidth Giant Close Flyby
             const tp = this.planets.get(this.topBwNode.id);
             this.directorShotLabel = `FLYBY · ${this.topBwNode.id.toUpperCase()}`;
             if (tp) this.cam.targetFocus.copy(tp.pos).multiplyScalar(0.84);
             this.cam.targetPitch = 0.24 + Math.sin(sec * 0.45) * 0.2;
-            this.cam.targetDist = this.w < 640 ? 275 : 210;
+            this.cam.targetDist = this.w < 640 ? 375 : 295;
           } else if (shotIdx === 3 && this.warpGate) {
             // Shot 4: UniFi Dream Router 7 Hyperspace Warp-Gate
             this.directorShotLabel = 'UNIFI UDR7 WARP-GATE';
             this.cam.targetFocus.copy(this.warpGate.pos).multiplyScalar(0.72);
             this.cam.targetPitch = 0.26 + Math.sin(sec * 0.4) * 0.14;
-            this.cam.targetDist = this.w < 640 ? 285 : 225;
+            this.cam.targetDist = this.w < 640 ? 380 : 300;
           } else {
             // Shot 5: Polar Overhead Geodesic Nebula
             this.directorShotLabel = 'POLAR LATENCY SHELLS';
@@ -2756,12 +3130,11 @@
         ctx.restore();
       }
 
-      // 2. UniFi UDR7 Hyperspace Warp-Gate floating beacon badge (registered as label obstacle so planets dodge it!)
-      const prePlaced = [];
+      // 2. UniFi UDR7 Hyperspace Warp-Gate floating beacon badge
       if (this.warpGate) {
         const gpr = this._projectToScreen(this.warpGate.pos);
         if (gpr && gpr.sx > 30 && gpr.sx < this.w - 30 && gpr.sy > 46 && gpr.sy < this.h - 36) {
-          const gateR = Math.max(12, (22 / Math.max(40, gpr.dist)) * pxPerUnitAt1);
+          const gateR = Math.max(14, (28 / Math.max(40, gpr.dist)) * pxPerUnitAt1);
           const wanTxt =
             this.unifi && this.unifi.available && window.GrafCharts
               ? `WAN ${window.GrafCharts.fmtBytesRate(this.unifi.wan.totalBps, true)} · LAN ${window.GrafCharts.fmtBytesRate(this.unifi.lan.totalBps, true)}`
@@ -2795,18 +3168,18 @@
           ctx.fillStyle = '#5EF2C0';
           ctx.fillText(wanTxt, bx + bw * 0.5, by + (compact ? 17.5 : 19));
           ctx.restore();
-          prePlaced.push({ x: bx, y: by, w: bw, h: bh });
         }
       }
 
       // 3. Project all visible planets
       const projected = [];
+      const hexPowerScale = 1 + Math.max(0.15, Math.min(1, this.hexPowerW / 170)) * 0.1;
       for (const p of this.planets.values()) {
         if (!this._isPlanetVisible(p)) continue;
         const pr = this._projectToScreen(p.pos);
         if (!pr) continue;
-        const worldR = p.id === 'hex' ? 23 : p.size;
-        const screenR = Math.max(compact ? 6 : 7, (worldR / Math.max(40, pr.dist)) * pxPerUnitAt1);
+        const worldR = p.id === 'hex' ? 42 * hexPowerScale : p.size;
+        const screenR = Math.max(compact ? 11 : 13, (worldR / Math.max(40, pr.dist)) * pxPerUnitAt1);
         projected.push({
           planet: p,
           sx: pr.sx,
@@ -2830,8 +3203,8 @@
         ctx.rotate(now * (isHover ? 0.0022 : 0.0012));
         ctx.strokeStyle = isHover ? '#ffffff' : '#FFB347';
         ctx.globalAlpha = isHover || this.followTopBw ? 0.92 : 0.62;
-        ctx.lineWidth = isHover || this.followTopBw ? 1.7 : 1.3;
-        const br = item.screenR + (isHover ? 9 : 7);
+        ctx.lineWidth = isHover || this.followTopBw ? 1.8 : 1.4;
+        const br = item.screenR + (isHover ? 8 : 6);
         for (let q = 0; q < 4; q++) {
           const a0 = q * (Math.PI / 2) + 0.28;
           ctx.beginPath();
@@ -2841,74 +3214,37 @@
         ctx.restore();
       }
 
-      // 5. Crisp HEX inner watts readout + obstacle-aware de-collided planet labels
-      const hexItem = projected.find((x) => x.planet.id === 'hex');
-      if (hexItem && hexItem.screenR > 14) {
-        ctx.save();
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = 'rgba(20, 6, 0, 0.72)';
-        ctx.lineWidth = 3;
-        ctx.font = `900 ${Math.max(10, Math.round(hexItem.screenR * 0.42))}px Kanit, sans-serif`;
-        ctx.strokeText('HEX', hexItem.sx, hexItem.sy - hexItem.screenR * 0.14);
-        ctx.fillStyle = '#fff9eb';
-        ctx.fillText('HEX', hexItem.sx, hexItem.sy - hexItem.screenR * 0.14);
-        ctx.font = `700 ${Math.max(8.5, Math.round(hexItem.screenR * 0.27))}px JetBrains Mono, monospace`;
-        ctx.strokeText(`${Math.round(this.hexPowerW)}W`, hexItem.sx, hexItem.sy + hexItem.screenR * 0.3);
-        ctx.fillStyle = '#ffd999';
-        ctx.fillText(`${Math.round(this.hexPowerW)}W`, hexItem.sx, hexItem.sy + hexItem.screenR * 0.3);
-        ctx.restore();
-      }
-
-      this._drawDeCollidedLabels(ctx, projected, prePlaced);
+      // 5. Render auto-fitted Planet Names & Live Speeds RIGHT INSIDE every planet sphere (including HEX!)
+      this._drawInsidePlanetLabels(ctx, projected);
     }
 
-    _drawDeCollidedLabels(ctx, projected, prePlaced = []) {
-      const compact = this.w < 640;
+    _drawInsidePlanetLabels(ctx, projected) {
       const topId = this.topBwNode ? this.topBwNode.id : null;
-      const topPad = compact ? 50 : 46;
-      const bottomPad = compact ? 10 : 40;
+      // Draw back-to-front so closer planets naturally sit in front of farther planets!
+      const ordered = [...projected].sort((a, b) => b.dist - a.dist);
 
-      const items = [...projected].sort((a, b) => {
-        const score = (it) => {
-          const id = it.planet.id;
-          if (id === this.hoveredId) return 1000;
-          if (id === 'hex') return 900;
-          if (id === topId) return 820;
-          if (id === 'graf') return 760;
-          return it.planet.bwNorm * 220 + (1200 - it.dist) * 0.2;
-        };
-        return score(b) - score(a);
-      });
+      const chordW = (r, dy) => {
+        const innerR = r * 0.89;
+        const rem = innerR * innerR - dy * dy;
+        return rem > 4 ? 2 * Math.sqrt(rem) * 0.92 : innerR * 0.55;
+      };
 
-      const sphereObstacles = projected.map((it) => {
-        const pad = it.planet.id === 'hex' ? it.screenR * 1.15 : it.screenR * 0.9;
-        return { id: it.planet.id, x: it.sx - pad, y: it.sy - pad, w: pad * 2, h: pad * 2 };
-      });
-
-      const placed = [...prePlaced];
-      const rectHits = (rect, b, px, py) =>
-        rect.x < b.x + b.w + px && rect.x + rect.w + px > b.x && rect.y < b.y + b.h + py && rect.y + rect.h + py > b.y;
-
-      const hasCollision = (rect, selfId, checkSpheres) => {
-        if (placed.some((b) => rectHits(rect, b, 6, 3))) return true;
-        if (checkSpheres) {
-          if (sphereObstacles.some((s) => s.id !== selfId && rectHits(rect, s, 2, 2))) return true;
-        } else {
-          const hexObs = sphereObstacles.find((s) => s.id === 'hex');
-          if (hexObs && selfId !== 'hex' && rectHits(rect, hexObs, 3, 3)) return true;
-        }
-        return false;
+      const fitTextFont = (text, idealPx, minPx, maxW, weight, family) => {
+        ctx.font = `${weight} ${idealPx.toFixed(1)}px ${family}`;
+        const w = ctx.measureText(text).width;
+        const px = w > maxW && w > 0 ? Math.max(minPx, idealPx * (maxW / w) * 0.96) : idealPx;
+        return `${weight} ${px.toFixed(1)}px ${family}`;
       };
 
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
 
-      let subCount = 0;
-      for (const item of items) {
-        if (item.sx < -40 || item.sx > this.w + 40 || item.sy < -40 || item.sy > this.h + 40) continue;
+      for (const item of ordered) {
+        const r = item.screenR;
+        if (item.sx < -r || item.sx > this.w + r || item.sy < -r || item.sy > this.h + r) continue;
+
         const p = item.planet;
         const n = p.node;
         const isHex = p.id === 'hex';
@@ -2916,123 +3252,214 @@
         const isHover = p.id === this.hoveredId;
         const isGraf = p.id === 'graf';
 
-        const title = isHex ? `hex · ${Math.round(n.cpuPct)}% · ${Math.round(this.hexGpuTempC)}°C` : p.id;
-        const showSub =
-          !isHex && (isHover || isTop || isGraf || !compact || (compact && subCount < 3 && p.bwNorm > 0.3));
         const bwStr = window.GrafCharts ? window.GrafCharts.fmtBytesRate(p.bw, true) : '';
         const latStr = this._fmtLatency(p.latencyMs);
-        const cpuStr = `${Math.round(n.cpuPct || 0)}% CPU`;
-        const subText = showSub
-          ? compact
-            ? bwStr
-              ? `${bwStr} · ${latStr}`
-              : latStr
-            : bwStr
-              ? `${bwStr} · ${latStr} · ${cpuStr}`
-              : `${latStr} · ${cpuStr}`
-          : '';
+        const cpuStr = `${Math.round(n.cpuPct || 0)}%`;
 
-        const titleFont =
-          isHover || isGraf || isTop || isHex
-            ? compact
-              ? '700 10.5px JetBrains Mono, monospace'
-              : '700 11.5px JetBrains Mono, monospace'
-            : compact
-              ? '600 9.5px JetBrains Mono, monospace'
-              : '600 10.5px JetBrains Mono, monospace';
-        const subFont = compact ? '600 8.5px JetBrains Mono, monospace' : '600 9px JetBrains Mono, monospace';
-
-        ctx.font = titleFont;
-        const tw = ctx.measureText(title).width;
-        let sw = 0;
-        if (subText) {
-          ctx.font = subFont;
-          sw = ctx.measureText(subText).width;
+        // NO flat dark 2D disc pasted over orbiting planets! Let true sculpted 3D lighting, specular
+        // highlights, bump relief, and shadow terminators shine 100% unobstructed; use crisp text halos instead.
+        if (isHex) {
+          const hexScrim = ctx.createRadialGradient(item.sx, item.sy, 0, item.sx, item.sy, r * 0.62);
+          hexScrim.addColorStop(0, 'rgba(32, 8, 0, 0.34)');
+          hexScrim.addColorStop(1, 'rgba(20, 4, 0, 0)');
+          ctx.fillStyle = hexScrim;
+          ctx.beginPath();
+          ctx.arc(item.sx, item.sy, r * 0.62, 0, Math.PI * 2);
+          ctx.fill();
         }
 
-        const boxW = Math.max(tw, sw) + (isHover || isTop || isHex ? 12 : 6);
-        const boxH = subText ? (compact ? 24 : 26) : compact ? 14 : 16;
-        const r = item.screenR;
-
-        const candidates = [
-          { cx: item.sx, cy: item.sy + r + boxH * 0.5 + 7, nudged: false },
-          { cx: item.sx, cy: item.sy - r - boxH * 0.5 - 7, nudged: false },
-          { cx: item.sx + r + boxW * 0.5 + 8, cy: item.sy, nudged: true },
-          { cx: item.sx - r - boxW * 0.5 - 8, cy: item.sy, nudged: true },
-          { cx: item.sx + r + boxW * 0.45 + 6, cy: item.sy + r + boxH * 0.5 + 4, nudged: true },
-          { cx: item.sx - r - boxW * 0.45 - 6, cy: item.sy - r - boxH * 0.5 - 4, nudged: true },
-        ];
-
-        let chosen = null;
-        for (const cand of candidates) {
-          const x = Math.max(6, Math.min(this.w - boxW - 6, cand.cx - boxW * 0.5));
-          const y = Math.max(topPad, Math.min(this.h - boxH - bottomPad, cand.cy - boxH * 0.5));
-          const rect = { x, y, w: boxW, h: boxH, cx: x + boxW * 0.5, cy: y + boxH * 0.5, nudged: cand.nudged };
-          if (!hasCollision(rect, p.id, true)) {
-            chosen = rect;
-            break;
-          }
-        }
-        if (!chosen) {
-          for (const cand of candidates) {
-            const x = Math.max(6, Math.min(this.w - boxW - 6, cand.cx - boxW * 0.5));
-            const y = Math.max(topPad, Math.min(this.h - boxH - bottomPad, cand.cy - boxH * 0.5));
-            const rect = { x, y, w: boxW, h: boxH, cx: x + boxW * 0.5, cy: y + boxH * 0.5, nudged: cand.nudged };
-            if (!hasCollision(rect, p.id, false)) {
-              chosen = rect;
-              break;
-            }
-          }
-        }
-        if (!chosen) {
-          if (!isHover && !isHex && !isTop && !isGraf) continue;
-          const x = Math.max(6, Math.min(this.w - boxW - 6, item.sx - boxW * 0.5));
-          const y = Math.max(topPad, Math.min(this.h - boxH - bottomPad, item.sy + r + 7));
-          chosen = { x, y, w: boxW, h: boxH, cx: x + boxW * 0.5, cy: y + boxH * 0.5, nudged: false };
-        }
-
-        placed.push(chosen);
-        if (subText) subCount += 1;
-
-        const depthAlpha = isHover || isHex || isTop ? 1 : Math.max(0.58, Math.min(1, 680 / Math.max(360, item.dist)));
+        const depthAlpha = isHover || isHex || isTop ? 1 : Math.max(0.76, Math.min(1, 980 / Math.max(460, item.dist)));
         ctx.globalAlpha = depthAlpha;
 
-        if (chosen.nudged && Math.hypot(chosen.cx - item.sx, chosen.cy - item.sy) > r + 15) {
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.36)';
-          ctx.lineWidth = 0.8;
-          ctx.beginPath();
-          ctx.moveTo(item.sx, item.sy);
-          ctx.lineTo(chosen.cx, chosen.cy);
-          ctx.stroke();
+        // Build stacked interior lines based on screen radius
+        const lines = [];
+        if (isHex) {
+          lines.push({
+            text: 'HEX',
+            dy: r >= 34 ? -r * 0.36 : -r * 0.24,
+            idealPx: Math.min(20, r * 0.42),
+            minPx: 9.5,
+            weight: 900,
+            family: 'Kanit, sans-serif',
+            color: '#fffaf0',
+            stroke: 'rgba(24, 6, 0, 0.88)',
+          });
+          if (bwStr) {
+            lines.push({
+              text: bwStr,
+              dy: r >= 34 ? 0 : r * 0.14,
+              idealPx: Math.min(11.5, r * 0.24),
+              minPx: 7.2,
+              weight: 700,
+              family: 'JetBrains Mono, monospace',
+              color: '#5EF2C0',
+              stroke: 'rgba(20, 5, 0, 0.9)',
+            });
+          }
+          if (r >= 30) {
+            lines.push({
+              text: `${Math.round(this.hexPowerW)}W · ${cpuStr} · ${Math.round(this.hexGpuTempC)}°C`,
+              dy: r * 0.36,
+              idealPx: Math.min(9.5, r * 0.2),
+              minPx: 6.8,
+              weight: 700,
+              family: 'JetBrains Mono, monospace',
+              color: '#ffd999',
+              stroke: 'rgba(20, 5, 0, 0.9)',
+            });
+          } else {
+            lines.push({
+              text: `${Math.round(this.hexPowerW)}W · ${cpuStr}`,
+              dy: r * 0.42,
+              idealPx: 8,
+              minPx: 6.5,
+              weight: 700,
+              family: 'JetBrains Mono, monospace',
+              color: '#ffd999',
+              stroke: 'rgba(20, 5, 0, 0.9)',
+            });
+          }
+        } else {
+          // Split extra-long hyphenated names cleanly onto 2 lines when planet is compact
+          const splitLongName = p.id.includes('-') && p.id.length > 10 && r < 40;
+          const titleColor = isHover ? '#ffffff' : isTop || isGraf ? '#FFB347' : '#f1f6ff';
+          const bwColor = isTop || p.bwNorm > 0.45 ? '#5EF2C0' : '#7dd3fc';
+          const compactMeta = `${latStr.replace(' ms', 'ms')}·${cpuStr}`;
+          const wideMeta = `${latStr} · ${cpuStr}`;
+
+          if (r >= 25.5) {
+            if (splitLongName) {
+              const parts = p.id.split('-');
+              lines.push({
+                text: `${parts[0]}-`,
+                dy: -r * 0.42,
+                idealPx: Math.min(10.5, r * 0.34),
+                minPx: 5.5,
+                weight: 700,
+                family: 'JetBrains Mono, monospace',
+                color: titleColor,
+                stroke: 'rgba(4, 7, 15, 0.94)',
+              });
+              lines.push({
+                text: parts.slice(1).join('-'),
+                dy: -r * 0.13,
+                idealPx: Math.min(10.5, r * 0.34),
+                minPx: 5.5,
+                weight: 700,
+                family: 'JetBrains Mono, monospace',
+                color: titleColor,
+                stroke: 'rgba(4, 7, 15, 0.94)',
+              });
+              if (bwStr) {
+                lines.push({
+                  text: bwStr,
+                  dy: r * 0.17,
+                  idealPx: Math.min(9.5, r * 0.28),
+                  minPx: 5.2,
+                  weight: 700,
+                  family: 'JetBrains Mono, monospace',
+                  color: bwColor,
+                  stroke: 'rgba(4, 7, 15, 0.94)',
+                });
+              }
+              lines.push({
+                text: r >= 33 ? wideMeta : compactMeta,
+                dy: r * 0.44,
+                idealPx: Math.min(8.5, r * 0.23),
+                minPx: 4.8,
+                weight: 600,
+                family: 'JetBrains Mono, monospace',
+                color: '#cbd5e1',
+                stroke: 'rgba(4, 7, 15, 0.94)',
+              });
+            } else {
+              lines.push({
+                text: p.id,
+                dy: -r * 0.33,
+                idealPx: Math.min(14.0, r * 0.42),
+                minPx: 6.0,
+                weight: 800,
+                family: 'JetBrains Mono, monospace',
+                color: titleColor,
+                stroke: 'rgba(4, 7, 15, 0.95)',
+              });
+              if (bwStr) {
+                lines.push({
+                  text: bwStr,
+                  dy: r * 0.03,
+                  idealPx: Math.min(11.0, r * 0.3),
+                  minPx: 5.5,
+                  weight: 700,
+                  family: 'JetBrains Mono, monospace',
+                  color: bwColor,
+                  stroke: 'rgba(4, 7, 15, 0.95)',
+                });
+              }
+              lines.push({
+                text: r >= 32 ? wideMeta : compactMeta,
+                dy: r * 0.36,
+                idealPx: Math.min(9.4, r * 0.25),
+                minPx: 5.0,
+                weight: 600,
+                family: 'JetBrains Mono, monospace',
+                color: '#cbd5e1',
+                stroke: 'rgba(4, 7, 15, 0.95)',
+              });
+            }
+          } else if (r >= 15) {
+            lines.push({
+              text: splitLongName ? p.id.split('-')[1] : p.id,
+              dy: -r * 0.22,
+              idealPx: Math.min(10.8, r * 0.48),
+              minPx: 5.6,
+              weight: 700,
+              family: 'JetBrains Mono, monospace',
+              color: titleColor,
+              stroke: 'rgba(4, 7, 15, 0.95)',
+            });
+            lines.push({
+              text: bwStr || compactMeta,
+              dy: r * 0.24,
+              idealPx: Math.min(8.8, r * 0.36),
+              minPx: 5.2,
+              weight: 600,
+              family: 'JetBrains Mono, monospace',
+              color: bwColor,
+              stroke: 'rgba(4, 7, 15, 0.95)',
+            });
+          } else {
+            lines.push({
+              text: splitLongName ? p.id.split('-')[1] : p.id,
+              dy: 0,
+              idealPx: Math.min(9.5, r * 0.68),
+              minPx: 5.5,
+              weight: 700,
+              family: 'JetBrains Mono, monospace',
+              color: titleColor,
+              stroke: 'rgba(4, 7, 15, 0.95)',
+            });
+          }
         }
 
-        if (isHover || isTop || isHex) {
-          ctx.fillStyle = isHover ? 'rgba(10, 16, 30, 0.9)' : 'rgba(6, 10, 19, 0.74)';
-          ctx.strokeStyle = isHover ? 'rgba(255, 255, 255, 0.55)' : 'rgba(255, 179, 71, 0.44)';
-          ctx.lineWidth = 1;
-          this._roundRect(ctx, chosen.x, chosen.y, chosen.w, chosen.h, 6);
-          ctx.fill();
-          ctx.stroke();
-        }
+        // Clip strictly to the sphere's interior so text never spills outside the globe
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(item.sx, item.sy, r * 0.96, 0, Math.PI * 2);
+        ctx.clip();
 
-        const titleY = subText ? chosen.y + (compact ? 7.2 : 8.2) : chosen.cy + 0.5;
-        ctx.font = titleFont;
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = 'rgba(4, 7, 15, 0.94)';
-        ctx.lineWidth = 3.2;
-        ctx.strokeText(title, chosen.cx, titleY);
-        ctx.fillStyle = isHover ? '#ffffff' : isHex || isGraf || isTop ? '#FFB347' : '#eaf2ff';
-        ctx.fillText(title, chosen.cx, titleY);
-
-        if (subText) {
-          const subY = chosen.y + (compact ? 18 : 19.5);
-          ctx.font = subFont;
-          ctx.strokeStyle = 'rgba(4, 7, 15, 0.94)';
-          ctx.lineWidth = 2.8;
-          ctx.strokeText(subText, chosen.cx, subY);
-          ctx.fillStyle = isTop || p.bwNorm > 0.45 ? '#5EF2C0' : '#a8b8d0';
-          ctx.fillText(subText, chosen.cx, subY);
+        ctx.shadowColor = 'rgba(2, 5, 14, 0.96)';
+        ctx.shadowBlur = 5;
+        for (const ln of lines) {
+          const maxW = chordW(r, ln.dy);
+          ctx.font = fitTextFont(ln.text, ln.idealPx, ln.minPx, maxW, ln.weight, ln.family);
+          ctx.strokeStyle = ln.stroke;
+          ctx.lineWidth = r >= 26 ? 3.5 : 2.8;
+          ctx.strokeText(ln.text, item.sx, item.sy + ln.dy);
+          ctx.fillStyle = ln.color;
+          ctx.fillText(ln.text, item.sx, item.sy + ln.dy);
         }
+        ctx.shadowBlur = 0;
+        ctx.restore();
       }
       ctx.restore();
     }
