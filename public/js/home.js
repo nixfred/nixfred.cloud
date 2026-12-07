@@ -126,26 +126,9 @@
       topo = new window.TopologyConstellation(canvas, null, null);
       topo.updateData(live, S.kpis.hexPowerW, S.kpis.hexGpuTempC, S.unifi);
     } catch (err) { canvas.style.display = 'none'; }
-    // gentle drift around the grafana figures so the planets keep moving
-    if (topo && !reduce) {
-      setInterval(function () {
-        if (d.hidden || !topo.visible) return;
-        live.forEach(function (n, i) {
-          var b = S.fleet[i], j = function (v, a) { return Math.max(0, v * (1 - a + Math.random() * a * 2)); };
-          n.cpuPct = Math.min(100, j(b.cpuPct, 0.25)); n.meshRxBps = j(b.meshRxBps, 0.6); n.meshTxBps = j(b.meshTxBps, 0.6);
-          n.physRxBps = j(b.physRxBps, 0.6); n.physTxBps = j(b.physTxBps, 0.6);
-        });
-        var uf = S.unifi;
-        if (uf && uf.wan && uf.lan) {
-          uf = JSON.parse(JSON.stringify(S.unifi));
-          var j2 = function (v, a) { return Math.max(0, v * (1 - a + Math.random() * a * 2)); };
-          uf.wan.rxBps = j2(S.unifi.wan.rxBps, 0.4); uf.wan.txBps = j2(S.unifi.wan.txBps, 0.4);
-          uf.wan.totalBps = uf.wan.rxBps + uf.wan.txBps;
-          uf.lan.totalBps = j2(S.unifi.lan.totalBps, 0.4);
-        }
-        topo.updateData(live, S.kpis.hexPowerW * (0.85 + Math.random() * 0.3), S.kpis.hexGpuTempC, uf);
-      }, 3200);
-    }
+    // Keep the baked Grafana figures steady. Random retargets every 3.2s
+    // changed planet size and speed and made some worlds look like they jitter.
+
   }
 
   // hex chart

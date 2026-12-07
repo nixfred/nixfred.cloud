@@ -812,18 +812,32 @@
         { pos: [520, 250, 290], scale: 480, c1: 'rgba(192,132,252,0.11)', c2: 'rgba(56,189,248,0.03)' },
         { pos: [-540, 90, 180], scale: 500, c1: 'rgba(255,138,43,0.1)', c2: 'rgba(167,139,250,0.04)' },
       ];
-      for (const cl of clouds) {
+      this.nebulae = [];
+      const extra = [
+        { pos: [-980, 420, -1100], scale: 920, c1: 'rgba(127,249,188,0.07)', c2: 'rgba(54,226,240,0.025)' },
+        { pos: [1120, -360, -980], scale: 980, c1: 'rgba(167,139,250,0.08)', c2: 'rgba(54,226,240,0.02)' },
+        { pos: [760, 620, -860], scale: 860, c1: 'rgba(54,226,240,0.06)', c2: 'rgba(127,249,188,0.02)' },
+      ];
+      for (const cl of clouds.concat(extra)) {
         const tex = createGlowSpriteTexture(THREE, cl.c1, cl.c2, 'rgba(0,0,0,0)');
         const mat = new THREE.SpriteMaterial({
           map: tex,
           transparent: true,
           depthWrite: false,
+          depthTest: true,
           blending: THREE.AdditiveBlending,
         });
         const sp = new THREE.Sprite(mat);
         sp.position.set(cl.pos[0], cl.pos[1], cl.pos[2]);
         sp.scale.set(cl.scale, cl.scale, 1);
+        sp.renderOrder = -3;
         this.cosmosGroup.add(sp);
+        this.nebulae.push({
+          sprite: sp,
+          base: sp.position.clone(),
+          phase: this.nebulae.length * 1.7,
+          amp: 18 + (this.nebulae.length % 3) * 8,
+        });
       }
     }
 
@@ -832,29 +846,90 @@
      */
     _buildShootingMeteors() {
       const THREE = this.THREE;
-      for (let i = 0; i < 4; i++) {
+      const palette = [0x7ff9bc, 0x36e2f0, 0xa78bfa, 0xd7fff2, 0x9fe8ff, 0xb9a6ff];
+      for (let i = 0; i < 6; i++) {
+        const segs = 7;
+        const positions = new Float32Array((segs + 1) * 3);
+        const alphas = new Float32Array(segs + 1);
+        for (let k = 0; k <= segs; k++) alphas[k] = k / segs;
         const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3));
-        const mat = new THREE.LineBasicMaterial({
-          color: i % 2 === 0 ? 0x5ef2c0 : 0xffb347,
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('aAlpha', new THREE.Float32BufferAttribute(alphas, 1));
+        const mat = new THREE.ShaderMaterial({
+          uniforms: {
+            uColor: { value: new THREE.Color(palette[i % palette.length]) },
+            uOpacity: { value: 0 },
+          },
+          vertexShader: `
+            attribute float aAlpha;
+            varying float vAlpha;
+            void main() {
+              vAlpha = aAlpha;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 uColor;
+            uniform float uOpacity;
+            varying float vAlpha;
+            void main() {
+              float a = uOpacity * pow(vAlpha, 1.35);
+              gl_FragColor = vec4(uColor, a);
+            }
+          `,
           transparent: true,
-          opacity: 0,
-          blending: THREE.AdditiveBlending,
           depthWrite: false,
+          depthTest: true,
+          blending: THREE.AdditiveBlending,
         });
         const line = new THREE.Line(geo, mat);
         line.frustumCulled = false;
+        line.renderOrder = -2;
         this.cosmosGroup.add(line);
-        this.meteors.push({
+        const met = {
           line,
           mat,
+          segs,
           start: new THREE.Vector3(),
           dir: new THREE.Vector3(),
-          age: -1.5 - i * 3.2,
-          dur: 1.4,
-          len: 52,
-        });
+          age: -4 - i * 3.4,
+          dur: 2.1,
+          len: 90,
+          travel: 360,
+        };
+        this.meteors.push(met);
+        const keepAge = met.age;
+        this._resetMeteor(met, true);
+        met.age = keepAge;
       }
+    }
+
+    _resetMeteor(met, first) {
+      const THREE = this.THREE;
+      const r = 900 + Math.random() * 620;
+      const away = new THREE.Vector3(0, 0.15, -1);
+      if (this.camera) {
+        away.copy(this.camera.position).multiplyScalar(-1);
+        if (away.lengthSq() < 1) away.set(0, 0.2, -1);
+        away.normalize();
+      }
+      const jitter = new THREE.Vector3(Math.random() - 0.5, (Math.random() - 0.35) * 0.8, Math.random() - 0.5);
+      const base = away.clone().add(jitter.multiplyScalar(0.72)).normalize();
+      met.start.copy(base).multiplyScalar(r);
+
+      const up = new THREE.Vector3(0, 1, 0);
+      const tangent = new THREE.Vector3().crossVectors(base, up);
+      if (tangent.lengthSq() < 0.02) tangent.set(1, 0, 0);
+      tangent.normalize();
+      if (Math.random() < 0.5) tangent.multiplyScalar(-1);
+      tangent.y += (Math.random() - 0.45) * 0.28;
+      tangent.normalize();
+      met.dir.copy(tangent);
+
+      met.dur = 1.8 + Math.random() * 1.6;
+      met.len = 78 + Math.random() * 110;
+      met.travel = 320 + Math.random() * 280;
+      met.age = first ? met.age : -(8 + Math.random() * 14);
     }
 
     _buildGeodesicLatencyShells() {
@@ -2562,33 +2637,56 @@
 
       // 3. Cosmic starfield, rotating data-dust belt & shooting meteors
       if (this.starField) this.starField.rotation.y += dt * 0.008;
+      if (this.nebulae) {
+        for (const nb of this.nebulae) {
+          const t = this.simTime * 0.035 + nb.phase;
+          nb.sprite.position.set(
+            nb.base.x + Math.sin(t) * nb.amp,
+            nb.base.y + Math.cos(t * 0.7) * nb.amp * 0.45,
+            nb.base.z + Math.sin(t * 0.55) * nb.amp * 0.6,
+          );
+        }
+      }
       if (this.dustBelt) {
         this.dustBelt.rotation.y -= dt * 0.022;
         this.dustBelt.rotation.x = Math.sin(sec * 0.08) * 0.14;
       }
       for (const met of this.meteors) {
         met.age += dt;
-        if (met.age < 0) continue;
+        if (met.age < 0) {
+          met.mat.uniforms.uOpacity.value = 0;
+          continue;
+        }
         if (met.age > met.dur) {
-          met.mat.opacity = 0;
-          met.age = -(3.5 + Math.random() * 6.5);
-          const a = Math.random() * Math.PI * 2;
-          const elev = (Math.random() - 0.5) * 1.3;
-          const r = 460 + Math.random() * 240;
-          met.start.set(Math.cos(a) * Math.cos(elev) * r, Math.sin(elev) * r, Math.sin(a) * Math.cos(elev) * r);
-          met.dir.set(Math.random() - 0.5, (Math.random() - 0.5) * 0.6, Math.random() - 0.5).normalize();
+          met.mat.uniforms.uOpacity.value = 0;
+          this._resetMeteor(met, false);
           continue;
         }
         const frac = met.age / met.dur;
-        const travel = frac * 310;
-        const attr = met.line.geometry.attributes.position;
+        const travel = frac * met.travel;
         const hx = met.start.x + met.dir.x * travel;
         const hy = met.start.y + met.dir.y * travel;
         const hz = met.start.z + met.dir.z * travel;
-        attr.setXYZ(0, hx, hy, hz);
-        attr.setXYZ(1, hx - met.dir.x * met.len, hy - met.dir.y * met.len, hz - met.dir.z * met.len);
+        const attr = met.line.geometry.attributes.position;
+        for (let k = 0; k <= met.segs; k++) {
+          const back = (1 - k / met.segs) * met.len;
+          attr.setXYZ(k, hx - met.dir.x * back, hy - met.dir.y * back, hz - met.dir.z * back);
+        }
         attr.needsUpdate = true;
-        met.mat.opacity = Math.sin(frac * Math.PI) * 0.72;
+
+        let fade = Math.sin(frac * Math.PI);
+        fade = fade * fade * 0.55;
+        // Keep streaks in the deep background and off the left headline column.
+        if (this.camera) {
+          const hp = this._tmpVec.set(hx, hy, hz);
+          const camDist = hp.distanceTo(this.camera.position);
+          const originDist = this.camera.position.length();
+          if (camDist < originDist * 0.92) fade *= 0.15;
+          hp.project(this.camera);
+          const sx = (hp.x * 0.5 + 0.5) * this.w;
+          if (sx < this.w * 0.40) fade *= 0.08;
+        }
+        met.mat.uniforms.uOpacity.value = fade;
       }
 
       // 4. Identify top 3 highest-bandwidth planets for live volumetric 3D plasma conduits
@@ -2620,9 +2718,11 @@
         this._orbitPosition3D(p.orbitR, p.angle, p.inc, p.nodeYaw, p.pos);
         p.group.position.copy(p.pos);
 
-        const pulseSpeed = 0.0024 + p.bwNorm * 0.0038 + (p.cpuNorm || 0) * 0.0052;
-        const pulseAmp = 0.03 + p.bwNorm * 0.085;
-        const pulse = 1 + Math.sin(now * pulseSpeed + p.orbitR * 0.08) * pulseAmp;
+        // Gentle breathing on the simulation clock. The old wall-clock pulse
+        // (up to ~1.8 Hz and ~11% scale on high-bandwidth worlds) read as jitter.
+        const pulseSpeed = 0.42 + p.bwNorm * 0.16;
+        const pulseAmp = 0.008 + p.bwNorm * 0.010;
+        const pulse = 1 + Math.sin(this.simTime * pulseSpeed + p.orbitR * 0.08) * pulseAmp;
         const hovered = this.hoveredId === p.id;
         p.group.scale.setScalar(p.size * pulse * (hovered ? 1.12 : 1));
         p.atmosMat.uniforms.uIntensity.value = (hovered ? 1.3 : 0.72) + p.bwNorm * 0.6;
