@@ -34,6 +34,7 @@
 <link rel="stylesheet" href="/fonts.css?v=FONTV">
 <link rel="stylesheet" href="/home.css?v=CSSV">
 <link rel="stylesheet" href="/accents.css?v=ACCV">
+<script src="/vendor/three.bundle.min.js?v=THREEV" defer></script>
 <script src="/js/fleet-data.js?v=SNAPV" defer></script>
 <script src="/js/constellation.js?v=CONV" defer></script>
 <script src="/js/home.js?v=JSV" defer></script>
@@ -55,14 +56,17 @@
 
 <main id="main">
   <section class="hero" id="top" aria-labelledby="hero-h">
-    <canvas id="topo" aria-hidden="true"></canvas>
+    <div class="hero-stage" aria-hidden="true">
+      <canvas id="topo"></canvas>
+      <canvas id="topology-hud-canvas"></canvas>
+    </div>
     <div class="veil" aria-hidden="true"></div>
+    <a class="graf-live" href="https://graf.nixnet.dev" target="_blank" rel="noopener noreferrer">see this realtime on graf.nixnet.dev <span class="arr" aria-hidden="true">&rarr;</span></a>
     <div class="hero-copy">
       <p class="kicker mono"><span class="pulse" aria-hidden="true"></span>fred nix // private ai // rack to production</p>
       <p class="data-badge mono">real data · pulled from my grafana stack</p>
       <h1 id="hero-h">I build private AI.<span class="l2">Then I run it.</span></h1>
       <p class="lede">That is my lab orbiting behind this text. <b>hex</b>, a 128GB AI box, burns at the center. Sixteen machines circle it over an encrypted mesh, and every one of them is watched by a Grafana stack I built.</p>
-      <p class="snap-mini mono">see <a href="https://graf.nixnet.dev">graf.nixnet.dev</a></p>
       <div class="ctas">
         <a class="btn primary" href="https://calendly.com/nixfred/a-free-1-hour-call-about-your-own-private-ai-cloud">Let's chat <span class="arr" aria-hidden="true">&rarr;</span></a>
         <a class="btn" href="#constellation">Inspect the fleet</a>
@@ -87,8 +91,8 @@
     <div class="wrap">
       <p class="eyebrow" data-n="01">the constellation</p>
       <h2 id="con-h">Sixteen machines. <em>One gravity well.</em></h2>
-      <p class="intro">Ported straight from <a href="https://graf.nixnet.dev">graf.nixnet.dev</a>, my live observability showpiece. <b>hex</b> is the star. Its Proxmox guests orbit closest, the Omarchy workstations ride the middle ring, and the cloud edge circles the outside. Planet size tracks bandwidth, comets are Grafana Alloy telemetry flowing into <code>graf</code>, and the bursts are WireGuard traffic on the tailnet.</p>
-      <div class="legend" aria-hidden="true"><span class="lc-core">hex core</span><span class="lc-guest">proxmox guests</span><span class="lc-ws">workstations</span><span class="lc-edge">cloud edge</span></div>
+      <p class="intro">Ported from <a href="https://graf.nixnet.dev">graf.nixnet.dev</a>, my Grafana showpiece. A WebGL celestial sphere: <b>hex</b> burns at the center, a UniFi Dream Router 7 warp-gate sits on the outer edge, and the other machines are procedural worlds with atmospheres, rings and moons. Size tracks bandwidth, distance tracks ICMP latency, and orbital speed tracks CPU. See <a href="https://graf.nixnet.dev">graf.nixnet.dev</a>.</p>
+      <div class="legend" aria-hidden="true"><span class="lc-core">hex core</span><span class="lc-guest">proxmox guests</span><span class="lc-ws">workstations</span><span class="lc-edge">cloud edge + UDR7 gate</span></div>
       <div class="cgrid">
         <div>
           <h3 class="sr">Fleet roster</h3>

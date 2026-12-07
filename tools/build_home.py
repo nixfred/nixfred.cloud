@@ -69,7 +69,7 @@ rep = {"ROSTER": roster, "INSPECTOR": inspector(hexnode), "RACK": rack, "FLEETRO
 for a, b in rep.items():
     assert tpl.count(a) == 1, (a, tpl.count(a))
     tpl = tpl.replace(a, b, 1)
-for a, f in {"FONTV": "fonts.css", "CSSV": "home.css", "SNAPV": "js/fleet-data.js", "CONV": "js/constellation.js", "JSV": "js/home.js", "ACCV": "accents.css", "OGV": "og.png"}.items():
+for a, f in {"FONTV": "fonts.css", "CSSV": "home.css", "THREEV": "vendor/three.bundle.min.js", "SNAPV": "js/fleet-data.js", "CONV": "js/constellation.js", "JSV": "js/home.js", "ACCV": "accents.css", "OGV": "og.png"}.items():
     tpl = tpl.replace(a, ver(f))
 assert "\u2014" not in tpl, "em dash"
 (P/"index.html").write_text(tpl)

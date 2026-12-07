@@ -124,7 +124,7 @@
     try {
       // Display-only: no click-to-inspect from the canvas. Fleet roster buttons still call inspect().
       topo = new window.TopologyConstellation(canvas, null, null);
-      topo.updateData(live, S.kpis.hexPowerW, S.kpis.hexGpuTempC);
+      topo.updateData(live, S.kpis.hexPowerW, S.kpis.hexGpuTempC, S.unifi);
     } catch (err) { canvas.style.display = 'none'; }
     // gentle drift around the grafana figures so the planets keep moving
     if (topo && !reduce) {
@@ -135,7 +135,15 @@
           n.cpuPct = Math.min(100, j(b.cpuPct, 0.25)); n.meshRxBps = j(b.meshRxBps, 0.6); n.meshTxBps = j(b.meshTxBps, 0.6);
           n.physRxBps = j(b.physRxBps, 0.6); n.physTxBps = j(b.physTxBps, 0.6);
         });
-        topo.updateData(live, S.kpis.hexPowerW * (0.85 + Math.random() * 0.3), S.kpis.hexGpuTempC);
+        var uf = S.unifi;
+        if (uf && uf.wan && uf.lan) {
+          uf = JSON.parse(JSON.stringify(S.unifi));
+          var j2 = function (v, a) { return Math.max(0, v * (1 - a + Math.random() * a * 2)); };
+          uf.wan.rxBps = j2(S.unifi.wan.rxBps, 0.4); uf.wan.txBps = j2(S.unifi.wan.txBps, 0.4);
+          uf.wan.totalBps = uf.wan.rxBps + uf.wan.txBps;
+          uf.lan.totalBps = j2(S.unifi.lan.totalBps, 0.4);
+        }
+        topo.updateData(live, S.kpis.hexPowerW * (0.85 + Math.random() * 0.3), S.kpis.hexGpuTempC, uf);
       }, 3200);
     }
   }
