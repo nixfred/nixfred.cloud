@@ -2097,6 +2097,14 @@
         this.renderer.setPixelRatio(dpr);
         this.renderer.setSize(this.w, this.h, false);
         this.camera.aspect = this.w / this.h;
+        // Desktop: frame the hex sun a touch right of page center (~57% of width).
+        // Mobile: keep the system centered in the constellation block.
+        if (this.w > 720) {
+          const fx = 0.57;
+          this.camera.setViewOffset(this.w, this.h, this.w * (0.5 - fx), 0, this.w, this.h);
+        } else if (this.camera.clearViewOffset) {
+          this.camera.clearViewOffset();
+        }
         this.camera.updateProjectionMatrix();
       }
       if (this.hudCanvas && this.hudCtx) {
