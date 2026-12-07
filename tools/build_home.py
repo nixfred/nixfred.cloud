@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Render public/index.html from tools/index.tpl.html and the baked snapshot in public/js/fleet-snapshot.js.
+"""Render public/index.html from tools/index.tpl.html and the fleet figures in public/js/fleet-data.js.
 Pre-renders the roster, inspector, rack, fleet table, KPIs and lists so the page works without JS.
 Run: python3 tools/build_home.py"""
 import json, re, hashlib, html, pathlib
 R = pathlib.Path(__file__).resolve().parent.parent
 P = R / "public"
-snap = json.loads(re.search(r"window\.NIX_SNAPSHOT=(\{.*\});", (P/"js/fleet-snapshot.js").read_text(), re.S).group(1))
+snap = json.loads(re.search(r"window\.NIX_FLEET=(\{.*\});", (P/"js/fleet-data.js").read_text(), re.S).group(1))
 e = lambda s: html.escape(str(s), quote=True)
 fleet = snap["fleet"]; k = snap["kpis"]
 
@@ -31,7 +31,7 @@ def inspector(n):
             f'<dl><div><dt>cores</dt><dd>{n["cores"]}</dd></div><div><dt>ram</dt><dd>{round(n["ramTotalGb"])} GB</dd></div>'
             f'<div><dt>cpu</dt><dd>{n["cpuPct"]:.0f}%</dd></div><div><dt>tier</dt><dd>{e(tiername.get(n["tier"], n["tier"]))}</dd></div></dl>'
             f'<div class="{acc(n["accent"])}">{spark(n["spark"], 300, 56).replace("<svg ", "<svg class=\"spark\" ", 1)}</div>'
-            f'<p class="snapnote">cpu trend at snapshot time · {e(n["os"])} {e(n["arch"])}</p>')
+            f'<p class="snapnote">cpu trend · {e(n["os"])} {e(n["arch"])}</p>')
 hexnode = next(n for n in fleet if n["id"] == "hex")
 
 gcol = {"QEMU": "#38BDF8", "LXC": "#5EF2C0"}
@@ -69,7 +69,7 @@ rep = {"ROSTER": roster, "INSPECTOR": inspector(hexnode), "RACK": rack, "FLEETRO
 for a, b in rep.items():
     assert tpl.count(a) == 1, (a, tpl.count(a))
     tpl = tpl.replace(a, b, 1)
-for a, f in {"FONTV": "fonts.css", "CSSV": "home.css", "SNAPV": "js/fleet-snapshot.js", "CONV": "js/constellation.js", "JSV": "js/home.js", "ACCV": "accents.css", "OGV": "og.png"}.items():
+for a, f in {"FONTV": "fonts.css", "CSSV": "home.css", "SNAPV": "js/fleet-data.js", "CONV": "js/constellation.js", "JSV": "js/home.js", "ACCV": "accents.css", "OGV": "og.png"}.items():
     tpl = tpl.replace(a, ver(f))
 assert "\u2014" not in tpl, "em dash"
 (P/"index.html").write_text(tpl)

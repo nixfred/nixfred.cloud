@@ -34,9 +34,9 @@
 <link rel="stylesheet" href="/fonts.css?v=1b1053de">
 <link rel="stylesheet" href="/home.css?v=c3c38e3a">
 <link rel="stylesheet" href="/accents.css?v=bade772e">
-<script src="/js/fleet-snapshot.js?v=f71da448" defer></script>
-<script src="/js/constellation.js?v=cb307c11" defer></script>
-<script src="/js/home.js?v=f2fcd09e" defer></script>
+<script src="/js/fleet-data.js?v=ec3f09fc" defer></script>
+<script src="/js/constellation.js?v=ac158e6f" defer></script>
+<script src="/js/home.js?v=da1ef24d" defer></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://nixfred.com/#fred","name":"Fred Nix","url":"https://nixfred.com/","sameAs":["https://x.com/nixfred","https://github.com/nixfred"],"jobTitle":"AI infrastructure architect","address":{"@type":"PostalAddress","addressLocality":"Atlanta","addressRegion":"GA","addressCountry":"US"}},{"@type":"ProfessionalService","name":"NixNet by Fred Nix","url":"https://nixfred.cloud/","founder":{"@id":"https://nixfred.com/#fred"},"description":"Private AI infrastructure on hardware you own: multi-user chat, an OpenAI-compatible API, MCP, agent sandboxes, observability and nightly backups. Designed, built and run by Fred Nix.","serviceType":["Private AI infrastructure","Local LLM and GPU setup","Proxmox builds","Observability with Grafana, Prometheus, Loki and Tempo","AI agent sandboxes","Secure private network access","Backup and recovery"]}]}
 </script>
@@ -62,7 +62,7 @@
       <p class="data-badge mono">real data · pulled from my grafana stack</p>
       <h1 id="hero-h">I build private AI.<span class="l2">Then I run it.</span></h1>
       <p class="lede">That is my lab orbiting behind this text. <b>hex</b>, a 128GB AI box, burns at the center. Sixteen machines circle it over an encrypted mesh, and every one of them is watched by a Grafana stack I built.</p>
-      <p class="snap-mini mono">snapshot · Dec 6, 2026 · live at <a href="https://graf.nixnet.dev">graf.nixnet.dev</a></p>
+      <p class="snap-mini mono">see <a href="https://graf.nixnet.dev">graf.nixnet.dev</a></p>
       <div class="ctas">
         <a class="btn primary" href="https://calendly.com/nixfred/a-free-1-hour-call-about-your-own-private-ai-cloud">Let's chat <span class="arr" aria-hidden="true">&rarr;</span></a>
         <a class="btn" href="#constellation">Inspect the fleet</a>
@@ -93,9 +93,9 @@
         <div>
           <h3 class="sr">Fleet roster</h3>
           <div class="roster" id="roster" role="group" aria-label="Pick a machine to inspect"><button type="button" class="a-ff6b00" data-host="hex" aria-pressed="true"><i aria-hidden="true"></i>hex</button><button type="button" class="a-ff8a2b" data-host="graf" aria-pressed="false"><i aria-hidden="true"></i>graf</button><button type="button" class="a-5ef2c0" data-host="ai" aria-pressed="false"><i aria-hidden="true"></i>ai</button><button type="button" class="a-38bdf8" data-host="larry" aria-pressed="false"><i aria-hidden="true"></i>larry</button><button type="button" class="a-a78bfa" data-host="nnm" aria-pressed="false"><i aria-hidden="true"></i>nnm</button><button type="button" class="a-5ef2c0" data-host="nixnet" aria-pressed="false"><i aria-hidden="true"></i>nixnet</button><button type="button" class="a-f59e0b" data-host="nixnet-jupyter" aria-pressed="false"><i aria-hidden="true"></i>nixnet-jupyter</button><button type="button" class="a-ec4899" data-host="ears" aria-pressed="false"><i aria-hidden="true"></i>ears</button><button type="button" class="a-38bdf8" data-host="pihole" aria-pressed="false"><i aria-hidden="true"></i>pihole</button><button type="button" class="a-f97316" data-host="cf-tunnel" aria-pressed="false"><i aria-hidden="true"></i>cf-tunnel</button><button type="button" class="a-5ef2c0" data-host="gus" aria-pressed="false"><i aria-hidden="true"></i>gus</button><button type="button" class="a-38bdf8" data-host="vic" aria-pressed="false"><i aria-hidden="true"></i>vic</button><button type="button" class="a-c084fc" data-host="fnix" aria-pressed="false"><i aria-hidden="true"></i>fnix</button><button type="button" class="a-a78bfa" data-host="whi" aria-pressed="false"><i aria-hidden="true"></i>whi</button><button type="button" class="a-38bdf8" data-host="for" aria-pressed="false"><i aria-hidden="true"></i>for</button><button type="button" class="a-f43f5e" data-host="red" aria-pressed="false"><i aria-hidden="true"></i>red</button></div>
-          <p class="snapnote">Real data from my Grafana stack: a sanitized snapshot of the fleet, captured <span id="baked">Dec 6, 2026</span> from the public graf.nixnet.dev feed and replayed with gentle drift. No IPs, no internal URLs, no client workloads. Watch the live, real-time version at <a href="https://graf.nixnet.dev">graf.nixnet.dev</a>.</p>
+          <p class="snapnote">Real data from my Grafana stack, pulled from graf.nixnet.dev. No IPs, no internal URLs, no client workloads. See <a href="https://graf.nixnet.dev">graf.nixnet.dev</a>.</p>
         </div>
-        <aside class="inspector" id="inspector" aria-live="polite"><div class="ihead"><h4>hex</h4><span class="tier-tag core">HYPERVISOR</span></div><p class="irole">Bare-Metal Proxmox VE &amp; AI Silicon Core</p><p class="ihw">Ryzen AI MAX+ 395 · 128 GB Unified · Radeon 8060S · Dual NVMe</p><p class="isum">Flagship local AI and virtualization node powering 40+ VMs/LXCs and 80 GB unified GPU inference.</p><dl><div><dt>cores</dt><dd>32</dd></div><div><dt>ram</dt><dd>124 GB</dd></div><div><dt>cpu</dt><dd>18%</dd></div><div><dt>tier</dt><dd>hex core</dd></div></dl><div class="a-ff6b00"><svg class="spark" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 29.2 L15.0 49.7 L30.0 19.7 L45.0 28.7 L60.0 26.8 L75.0 44.9 L90.0 36.8 L105.0 25.4 L120.0 13.0 L135.0 25.4 L150.0 2.0 L165.0 10.6 L180.0 4.4 L195.0 5.3 L210.0 23.0 L225.0 3.4 L240.0 16.3 L255.0 45.9 L270.0 52.6 L285.0 54.0 L300.0 51.6"/></svg></div><p class="snapnote">cpu trend at snapshot time · Linux x86_64</p></aside>
+        <aside class="inspector" id="inspector" aria-live="polite"><div class="ihead"><h4>hex</h4><span class="tier-tag core">HYPERVISOR</span></div><p class="irole">Bare-Metal Proxmox VE &amp; AI Silicon Core</p><p class="ihw">Ryzen AI MAX+ 395 · 128 GB Unified · Radeon 8060S · Dual NVMe</p><p class="isum">Flagship local AI and virtualization node powering 40+ VMs/LXCs and 80 GB unified GPU inference.</p><dl><div><dt>cores</dt><dd>32</dd></div><div><dt>ram</dt><dd>124 GB</dd></div><div><dt>cpu</dt><dd>18%</dd></div><div><dt>tier</dt><dd>hex core</dd></div></dl><div class="a-ff6b00"><svg class="spark" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 29.2 L15.0 49.7 L30.0 19.7 L45.0 28.7 L60.0 26.8 L75.0 44.9 L90.0 36.8 L105.0 25.4 L120.0 13.0 L135.0 25.4 L150.0 2.0 L165.0 10.6 L180.0 4.4 L195.0 5.3 L210.0 23.0 L225.0 3.4 L240.0 16.3 L255.0 45.9 L270.0 52.6 L285.0 54.0 L300.0 51.6"/></svg></div><p class="snapnote">cpu trend · Linux x86_64</p></aside>
       </div>
     </div>
   </section>
@@ -133,7 +133,7 @@
           <div><dt>guests</dt><dd><span id="guestcount">36</span> vms + lxcs</dd></div>
         </dl>
         <div class="panel">
-          <div class="panel-h"><h4>Silicon thermals and APU power</h4><span>snapshot · 1h window</span></div>
+          <div class="panel-h"><h4>Silicon thermals and APU power</h4><span>1h window</span></div>
           <svg class="chart" id="hexchart" viewBox="0 0 600 190" preserveAspectRatio="none" role="img" aria-label="hex CPU temperature, GPU temperature and APU power over one hour"></svg>
           <div class="keys" aria-hidden="true"><span class="k-cpu">cpu tctl °C</span><span class="k-gpu">8060S gpu °C</span><span class="k-w">apu watts</span></div>
         </div>
@@ -147,7 +147,7 @@
     <div class="wrap">
       <p class="eyebrow" data-n="04">cross-os fleet</p>
       <h2 id="fleet-h">Debian, Arch, NixOS, Ubuntu, macOS. <em>One pane.</em></h2>
-      <p class="intro">Grafana Alloy normalizes five operating systems into the same metrics and logs over WireGuard. Here is the fleet matrix from graf, frozen at snapshot time.</p>
+      <p class="intro">Grafana Alloy normalizes five operating systems into the same metrics and logs over WireGuard. Here is the fleet matrix from graf.</p>
       <div class="filters" id="filters" role="group" aria-label="Filter fleet">
         <button class="chipbtn active" type="button" data-tier="all">All 16</button>
         <button class="chipbtn" type="button" data-tier="core">hex + guests</button>
@@ -228,7 +228,7 @@
         <li class="card"><h4>Agent sandboxes and automation</h4><p>Give AI agents their own walled-off linux boxes, revocable keys and a tool server, with a human approving anything that matters.</p><p class="proof">offline sandboxes, isolation tested nightly</p></li>
         <li class="card"><h4>Secure private access</h4><p>Reach everything from any device over a private encrypted mesh. Sign-in rides on device identity, with zero open public ports.</p><p class="proof">tailscale only, no public signup</p></li>
         <li class="card"><h4>Proxmox builds and storage</h4><p>One box carved into containers and VMs, with shared ZFS storage and lab machines cloned from templates on demand.</p><p class="proof">proxmox ve on hex, zfs nas</p></li>
-        <li class="card"><h4>Observability and backups</h4><p>The Grafana stack above, nightly backups with an offsite copy, a snapshot before every upgrade, and a written log of every change.</p><p class="proof">proxmox backup server, four copies</p></li>
+        <li class="card"><h4>Observability and backups</h4><p>The Grafana stack above, nightly backups with an offsite copy, a restore point before every upgrade, and a written log of every change.</p><p class="proof">proxmox backup server, four copies</p></li>
       </ul>
 
       <h3 id="workspace">What your people get in the browser</h3>
@@ -271,7 +271,7 @@
           <h3>Storage, backups and operations</h3>
           <p>A dedicated nas guest on hex keeps the ZFS pool <code>tank</code> for shared projects, sessions and scratch space, shared over NFS and SMB.</p>
           <p>Proxmox Backup Server takes nightly, deduplicated backups and keeps four copies: the primary store, an 8TB vault, a removable grab-and-go drive and an offsite copy in the cloud. Restores are written down and tested.</p>
-          <p>Every upgrade starts with a snapshot, every change lands in a change log, and credentials live in a self-hosted Infisical vault instead of on random disks.</p>
+          <p>Every upgrade starts with a restore point, every change lands in a change log, and credentials live in a self-hosted Infisical vault instead of on random disks.</p>
         </div>
         <div class="pool mono reveal" aria-hidden="true">
           <div class="pool-h">zfs://tank</div>
@@ -437,7 +437,7 @@
         <li><b>build</b><span>set up on hardware you own</span></li>
         <li><b>hand off</b><span>docs and training for your team</span></li>
       </ol>
-      <p class="callout">NixNet itself stays private: no public signup, zero open public ports. The constellation above is real data from my Grafana stack, captured as a sanitized snapshot on Dec 6, 2026. This page is the tour, not the door.</p>
+      <p class="callout">NixNet itself stays private: no public signup, zero open public ports. The constellation above is real data from my Grafana stack. This page is the tour, not the door.</p>
     </div>
   </section>
 </main>

@@ -2,7 +2,7 @@
   'use strict';
 
   /**
-   * 3D NixNet Telemetry Orrery (ported from graf.nixnet.dev, by Fred Nix and Larry; display-only on nixfred.cloud, fed a sanitized static snapshot) — True 3D perspective engine on HiDPI Canvas.
+   * 3D NixNet Telemetry Orrery (ported from graf.nixnet.dev, by Fred Nix and Larry; display-only on nixfred.cloud, fed sanitized data from graf.nixnet.dev) - True 3D perspective engine on HiDPI Canvas.
    * - Central molten star: hex (scales solar flares with live APU PPT watts & GPU temp)
    * - 15 planets orbiting hex on uniquely inclined 3D orbital planes with sun-lit spherical shading
    * - Planet radius dynamically grows & shrinks smoothly with live bandwidth + pulses with CPU/traffic

@@ -95,7 +95,7 @@
       <li><b>Image, voice and video.</b> Image generation through ComfyUI, short video clips, and hands-free voice chat with speech running on the server. All local.</li>
       <li><b>Agent sandboxes.</b> An agent borrows its own linux box with no internet and no access to anyone else, cleaned up automatically, with the walls tested every night.</li>
       <li><b>ZFS storage.</b> A ZFS pool for shared projects and scratch space, shared over NFS and SMB.</li>
-      <li><b>Nightly backups with an offsite copy.</b> Proxmox Backup Server takes nightly, deduplicated backups on your box, and a copy goes offsite to a cloud storage provider, likely Backblaze B2. Every upgrade starts with a snapshot.</li>
+      <li><b>Nightly backups with an offsite copy.</b> Proxmox Backup Server takes nightly, deduplicated backups on your box, and a copy goes offsite to a cloud storage provider, likely Backblaze B2. Every upgrade starts with a restore point.</li>
       <li><b>Tailscale-only access.</b> Everything is reached over a private Tailscale mesh with zero open public ports.</li>
       <li><b>Docs.</b> A handoff document for your team, including the checks the build has to pass.</li>
       <li><b>One training session</b> for your team, on a call.</li>

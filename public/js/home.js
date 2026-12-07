@@ -3,7 +3,7 @@
   'use strict';
   var d = document, root = d.documentElement;
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var S = window.NIX_SNAPSHOT || null;
+  var S = window.NIX_FLEET || null;
 
   // GrafCharts shim used by the ported constellation
   function fmtBytesRate(bps, bits) {
@@ -110,7 +110,7 @@
     });
     insp.appendChild(dl);
     var sw = el('div', accClass(n.accent)); sw.appendChild(sparkSvg(n.spark, 300, 56, 'spark')); insp.appendChild(sw);
-    insp.appendChild(el('p', 'snapnote', 'cpu trend at snapshot time · ' + n.os + ' ' + n.arch));
+    insp.appendChild(el('p', 'snapnote', 'cpu trend · ' + n.os + ' ' + n.arch));
     d.querySelectorAll('#roster button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.host === id ? 'true' : 'false'); });
   }
   var roster = d.getElementById('roster');
@@ -126,7 +126,7 @@
       topo = new window.TopologyConstellation(canvas, null, null);
       topo.updateData(live, S.kpis.hexPowerW, S.kpis.hexGpuTempC);
     } catch (err) { canvas.style.display = 'none'; }
-    // gentle drift around the frozen values so the planets breathe like the live site
+    // gentle drift around the grafana figures so the planets keep moving
     if (topo && !reduce) {
       setInterval(function () {
         if (d.hidden || !topo.visible) return;
@@ -182,7 +182,7 @@
     var J = [
       ['security', '#ff5fa8', 'daily scan on 5 hosts', 'clean'],
       ['backup', '#7ff9bc', 'fleet backup, per bot, sha256 manifest', 'ok'],
-      ['proxmox-expert', '#ff6b00', 'snapshot hex guest before upgrade', 'taken'],
+      ['proxmox-expert', '#ff6b00', 'restore point on hex guest before upgrade', 'taken'],
       ['the-phredd-times', '#ffb347', 'overnight paper assembled', 'final'],
       ['local-ai', '#5ef2c0', 'lesson written against hex models', 'checked'],
       ['grafana', '#38bdf8', 'slo rules armed, 0 firing', 'ok'],
