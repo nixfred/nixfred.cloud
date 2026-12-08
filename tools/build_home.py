@@ -59,7 +59,7 @@ tick_items = ["hex <i>%.0f°C</i> cpu" % k["hexCpuTempC"], "8060S <i>%d°C</i>" 
               "fleet ram <i>%d GB</i>" % k["totalRamGb"], "fleet cores <i>%d</i>" % k["totalCores"], "alloy agents <i>%d</i>" % k["alloyAgents"],
               "prometheus <i>%s</i> series" % fmt(k["activeSeries"]), "loki <i>%s</i> lines/h" % fmt(k["lokiLines1h"]), "alerts firing <i>0</i>",
               "open home ports <i>0</i>", "public prices <i>none</i>, let's talk"]
-ticker = "".join(f"<span>{t}</span>" for t in tick_items) * 2
+ticker = "".join(f"<span>{t}</span>" for t in tick_items)
 
 fit = (R/"tools/fit-figure.html").read_text()
 tpl = (R/"tools/index.tpl.html").read_text()

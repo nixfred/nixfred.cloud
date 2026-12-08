@@ -33,13 +33,35 @@
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
   // nav highlight
-  var links = [].slice.call(d.querySelectorAll('.top nav a')).filter(function (a) { return (a.getAttribute('href') || '').charAt(0) === '#'; });
+  var links = [].slice.call(d.querySelectorAll('.top nav a, .menu-panel a')).filter(function (a) { return (a.getAttribute('href') || '').charAt(0) === '#'; });
   if ('IntersectionObserver' in window && links.length) {
     var nio = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); }); });
+      es.forEach(function (e) { if (e.isIntersecting) links.forEach(function (a) { var on = a.getAttribute('href') === '#' + e.target.id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); }); });
     }, { rootMargin: '-45% 0px -50% 0px' });
     links.forEach(function (a) { var s = d.querySelector(a.getAttribute('href')); if (s) nio.observe(s); });
   }
+
+
+  // section menu (tablet and mobile): a plain disclosure, closes on Esc, outside tap or link
+  (function () {
+    var btn = d.querySelector('.menu-btn'), panel = d.getElementById('section-menu');
+    if (!btn || !panel) return;
+    function set(open, back) {
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.setAttribute('aria-label', open ? 'Close sections menu' : 'Sections menu');
+      if (open) panel.removeAttribute('hidden'); else panel.setAttribute('hidden', '');
+      if (!open && back) btn.focus();
+    }
+    btn.addEventListener('click', function () { set(btn.getAttribute('aria-expanded') !== 'true'); });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') set(false, true); });
+    d.addEventListener('click', function (e) {
+      if (btn.getAttribute('aria-expanded') !== 'true') return;
+      if (e.target.closest && (e.target.closest('.menu-panel a'))) set(false);
+      else if (!(e.target.closest && (e.target.closest('.menu-panel') || e.target.closest('.menu-btn')))) set(false);
+    });
+    panel.addEventListener('focusout', function (e) { if (!panel.contains(e.relatedTarget) && e.relatedTarget !== btn && btn.getAttribute('aria-expanded') === 'true') set(false); });
+    window.addEventListener('resize', function () { if (window.innerWidth > 1100) set(false); });
+  })();
 
   // pointer glow on cards
   d.addEventListener('pointermove', function (ev) {

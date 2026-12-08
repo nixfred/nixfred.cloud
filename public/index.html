@@ -30,14 +30,15 @@
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
-<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts.css?v=1b1053de">
-<link rel="stylesheet" href="/home.css?v=6c6db962">
+<link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts.css?v=ec06b190">
+<link rel="stylesheet" href="/home.css?v=03abd6b2">
 <link rel="stylesheet" href="/accents.css?v=bade772e">
 <script src="/vendor/three.bundle.min.js?v=f18e8ac5" defer></script>
 <script src="/js/fleet-data.js?v=9511eae0" defer></script>
 <script src="/js/constellation.js?v=1c8a9a4f" defer></script>
-<script src="/js/home.js?v=5db13753" defer></script>
+<script src="/js/home.js?v=f40c04db" defer></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://nixfred.com/#fred","name":"Fred Nix","url":"https://nixfred.com/","sameAs":["https://x.com/nixfred","https://github.com/nixfred"],"jobTitle":"AI infrastructure architect","address":{"@type":"PostalAddress","addressLocality":"Atlanta","addressRegion":"GA","addressCountry":"US"}},{"@type":"ProfessionalService","name":"NixNet by Fred Nix","url":"https://nixfred.cloud/","founder":{"@id":"https://nixfred.com/#fred"},"description":"Private AI infrastructure on hardware you own: multi-user chat, an OpenAI-compatible API, MCP, agent sandboxes, observability and nightly backups. Designed, built and run by Fred Nix.","serviceType":["Private AI infrastructure","Local LLM and GPU setup","Proxmox builds","Observability with Grafana, Prometheus, Loki and Tempo","AI agent sandboxes","Secure private network access","Backup and recovery"]}]}
 </script>
@@ -45,13 +46,19 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="progress" aria-hidden="true"></div>
-<div class="bg" aria-hidden="true"><div class="grid"></div><div class="noise"></div></div>
+<div class="bg" aria-hidden="true"></div>
 
 <header class="top">
   <a class="brand" href="/" aria-label="nixfred home"><img src="/brand/nixfred-logo.svg" alt="nixfred" width="148" height="57"></a>
   <nav aria-label="Sections">
     <a href="#constellation">Constellation</a><a href="#can">What I do</a><a href="#hex">hex</a><a href="#fleet">Fleet</a><a href="#observe">Grafana</a><a href="#bots">Bots</a><a href="#services">Private AI</a><a href="#universe">Universe</a><a href="/offer" class="keep">The offer</a><a href="https://calendly.com/nixfred/a-free-1-hour-call-about-your-own-private-ai-cloud" class="nav-cta">Let's chat</a>
   </nav>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="section-menu" aria-label="Sections menu"><svg class="i-open" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="i-close" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="menu-panel" id="section-menu" role="navigation" aria-label="Sections menu" hidden>
+    <ul>
+      <li><a href="#constellation">Constellation</a></li><li><a href="#can">What I do</a></li><li><a href="#hex">hex</a></li><li><a href="#fleet">Fleet</a></li><li><a href="#observe">Grafana</a></li><li><a href="#bots">Bots</a></li><li><a href="#services">Private AI</a></li><li><a href="#universe">Universe</a></li><li><a href="/offer">The offer</a></li>
+    </ul>
+  </div>
 </header>
 
 <main id="main">
@@ -63,8 +70,6 @@
     <div class="veil" aria-hidden="true"></div>
     <a class="graf-live" href="https://graf.nixnet.dev" target="_blank" rel="noopener noreferrer">see this realtime on graf.nixnet.dev <span class="arr" aria-hidden="true">&rarr;</span></a>
     <div class="hero-copy">
-      <p class="kicker mono"><span class="pulse" aria-hidden="true"></span>fred nix // private ai // rack to production</p>
-      <p class="data-badge mono">real data · pulled from my grafana stack</p>
       <h1 id="hero-h"><span class="l1">I build private AI.</span><span class="l2">Then I run it.</span></h1>
       <p class="lede">That is my lab orbiting behind this text. <b>hex</b>, a 128GB AI box, burns at the center. Sixteen machines circle it over an encrypted mesh, and every one of them is watched by a Grafana stack I built.</p>
       <div class="ctas">
@@ -72,6 +77,10 @@
         <a class="btn" href="#constellation">Inspect the fleet</a>
       </div>
       <div class="term mono" aria-hidden="true"><span class="prompt">&gt;_</span> <span id="typed">hex: 128GB of unified memory</span><span class="caret"></span></div>
+      <div class="hero-meta">
+        <p class="kicker mono"><span class="pulse" aria-hidden="true"></span>fred nix // private ai // rack to production</p>
+        <p class="data-badge mono">real data · pulled from my grafana stack</p>
+      </div>
     </div>
     <a class="scrollcue" href="#stats">scroll</a>
   </section>
@@ -85,12 +94,12 @@
     <div class="stat"><b data-count="85" data-suffix="+">85+</b><span>live sites shipped</span></div>
     <div class="stat"><b>0</b><span>open home ports</span></div>
   </div>
-  <div class="ticker" aria-hidden="true"><div id="ticker"><span>hex <i>85°C</i> cpu</span><span>8060S <i>67°C</i></span><span>apu <i>134 W</i></span><span>nodes <i>16/16</i> online</span><span>guests <i>13/36</i> running</span><span>fleet ram <i>355 GB</i></span><span>fleet cores <i>144</i></span><span>alloy agents <i>16</i></span><span>prometheus <i>61,710</i> series</span><span>loki <i>84,168</i> lines/h</span><span>alerts firing <i>0</i></span><span>open home ports <i>0</i></span><span>public prices <i>none</i>, let's talk</span><span>hex <i>85°C</i> cpu</span><span>8060S <i>67°C</i></span><span>apu <i>134 W</i></span><span>nodes <i>16/16</i> online</span><span>guests <i>13/36</i> running</span><span>fleet ram <i>355 GB</i></span><span>fleet cores <i>144</i></span><span>alloy agents <i>16</i></span><span>prometheus <i>61,710</i> series</span><span>loki <i>84,168</i> lines/h</span><span>alerts firing <i>0</i></span><span>open home ports <i>0</i></span><span>public prices <i>none</i>, let's talk</span></div></div>
+  <div class="ticker" aria-hidden="true"><div id="ticker"><span>hex <i>85°C</i> cpu</span><span>8060S <i>67°C</i></span><span>apu <i>134 W</i></span><span>nodes <i>16/16</i> online</span><span>guests <i>13/36</i> running</span><span>fleet ram <i>355 GB</i></span><span>fleet cores <i>144</i></span><span>alloy agents <i>16</i></span><span>prometheus <i>61,710</i> series</span><span>loki <i>84,168</i> lines/h</span><span>alerts firing <i>0</i></span><span>open home ports <i>0</i></span><span>public prices <i>none</i>, let's talk</span></div></div>
 
   <section class="s" id="constellation" aria-labelledby="con-h">
     <div class="wrap">
-      <p class="eyebrow" data-n="01">the constellation</p>
       <h2 id="con-h">Sixteen machines. <em>One gravity well.</em></h2>
+      <p class="eyebrow" data-n="01">the constellation</p>
       <p class="intro">Ported from <a href="https://graf.nixnet.dev">graf.nixnet.dev</a>, my Grafana showpiece. A WebGL celestial sphere: <b>hex</b> burns at the center, sculpted worlds carry their telemetry inside the globe, and every planet's Internet WAN feeds the UniFi Dream Router 7 warp-gate, the only path out to the universe. Size tracks bandwidth, distance tracks ICMP latency, and orbital speed tracks CPU. See <a href="https://graf.nixnet.dev">graf.nixnet.dev</a>.</p>
       <div class="legend" aria-hidden="true"><span class="lc-core">hex core</span><span class="lc-guest">proxmox guests</span><span class="lc-ws">workstations</span><span class="lc-edge">cloud edge + UDR7 gate</span></div>
       <div class="cgrid">
@@ -106,8 +115,8 @@
 
   <section class="s" id="can" aria-labelledby="can-h">
     <div class="wrap">
-      <p class="eyebrow" data-n="02">what I can do</p>
       <h2 id="can-h">The whole stack. <em>Rack to production.</em></h2>
+      <p class="eyebrow" data-n="02">what I can do</p>
       <p class="intro">I make AI actually work inside companies. Not slides. I pick the silicon, carve it up, wire the network, run the models, give the agents their own walls, watch every metric, and back it all up. Then I keep it running with an AI co-worker that remembers everything.</p>
       <ul class="cards cap">
         <li class="card"><span class="ico" aria-hidden="true">&gt;_</span><h3>Bare metal and Proxmox</h3><p>One quiet box carved into 36 VMs and LXCs: AI lab, radio studio, git, DNS, notebooks, sandboxes and an Omarchy Server test lab cloned from golden images.</p><p class="proof">proxmox ve on hex, 1.8TB fast nvme, pbs vault</p></li>
@@ -122,8 +131,8 @@
 
   <section class="s" id="hex" aria-labelledby="hex-h">
     <div class="wrap">
-      <p class="eyebrow" data-n="03">the star</p>
       <h2 id="hex-h">hex: <em>128GB of unified memory</em> on my desk.</h2>
+      <p class="eyebrow" data-n="03">the star</p>
       <p class="intro">A Minisforum MS-S1 MAX running Proxmox VE. One desktop-sized machine serves big local models, image and video generation, storage, a radio station and agent sandboxes. This is the same class of box I size and build for clients.</p>
       <div class="hexgrid">
         <dl class="specs mono" aria-label="hex at a glance">
@@ -149,8 +158,8 @@
 
   <section class="s" id="fleet" aria-labelledby="fleet-h">
     <div class="wrap">
-      <p class="eyebrow" data-n="04">cross-os fleet</p>
       <h2 id="fleet-h">Debian, Arch, NixOS, Ubuntu, macOS. <em>One pane.</em></h2>
+      <p class="eyebrow" data-n="04">cross-os fleet</p>
       <p class="intro">Grafana Alloy normalizes five operating systems into the same metrics and logs over WireGuard. Here is the fleet matrix from graf.</p>
       <div class="filters" id="filters" role="group" aria-label="Filter fleet">
         <button class="chipbtn active" type="button" data-tier="all">All 16</button>
@@ -169,8 +178,8 @@
 
   <section class="s" id="observe" aria-labelledby="obs-h">
     <div class="wrap">
-      <p class="eyebrow" data-n="05">watch the watcher</p>
       <h2 id="obs-h">A full <em>LGTM+P</em> stack. Self-hosted. Self-observing.</h2>
+      <p class="eyebrow" data-n="05">watch the watcher</p>
       <p class="intro">Metrics, logs, traces and profiles from every machine land in one unprivileged Debian 13 container called <code>graf</code>. The public showpiece reads it through a strict sanitizer and leaves through a Cloudflare Tunnel. A blackbox probe even watches the public site from inside.</p>
       <div class="pipe">
         <div class="stage"><h3>edge collectors</h3><ul><li>Grafana Alloy x16<small>linux + macOS remote-write</small></li><li>journald to Loki<small>systemd logs</small></li><li>pve-exporter<small>36 proxmox guests</small></li><li>blackbox probes<small>http, tcp, icmp</small></li></ul></div>
@@ -197,8 +206,8 @@
 
   <section class="s" id="bots" aria-labelledby="bots-h">
     <div class="wrap">
-      <p class="eyebrow" data-n="06">the bot fleet</p>
       <h2 id="bots-h">70+ AI agents. <em>One memory.</em> House rules.</h2>
+      <p class="eyebrow" data-n="06">the bot fleet</p>
       <p class="intro">I don't just build AI for other people. I run my own life and lab on it. Every agent has exactly one job, a written lane and a playbook. They hand work to each other, check in to a live office at <a href="https://bot.nixfred.com">bot.nixfred.com</a>, and read and write one shared memory where all can see all. Nothing destructive, no money, no sending as me, without my yes.</p>
       <div class="botgrid">
         <div class="console" aria-label="What a night on the fleet looks like">
@@ -223,8 +232,8 @@
 
   <section class="s" id="services" aria-labelledby="svc-h">
     <div class="wrap">
-      <p class="eyebrow" data-n="07">private ai, for your company</p>
       <h2 id="svc-h">Your own AI. <em>On a box you own.</em></h2>
+      <p class="eyebrow" data-n="07">private ai, for your company</p>
       <p class="intro">NixNet is my live reference build: multi-user chat, an OpenAI-compatible API, MCP, image, voice and video generation, offline agent sandboxes and nightly backups, all on one 128GB box with no cloud in the middle. Every service below runs on it today, and I build the same thing for companies, sized to the team and the hardware.</p>
       <ul class="cards">
         <li class="card"><h3>Private AI server</h3><p>Browser chat for your people and an API for your apps, on a machine you own. Your data stays in the building.</p><p class="proof">multi-user chat on Open WebUI 0.13.5</p></li>
@@ -237,7 +246,7 @@
 
       <h3 id="workspace">What your people get in the browser</h3>
       <p class="note">Open WebUI 0.13.5, signed in through Tailscale so nobody juggles passwords. A fair round-robin queue shares the GPU, so a heavy job never locks anyone out.</p>
-      <ul class="cards four">
+      <ul class="cards four quiet">
         <li class="card"><h4>Auto picks the model</h4><p>Reads each message and sends it to the right local model for code, images, quick chat, deep reasoning or documents.</p></li>
         <li class="card"><h4>Chat with your documents</h4><p>Upload once into a knowledge collection. Answers cite their sources, with the evidence beside the reply.</p></li>
         <li class="card"><h4>Talk to it</h4><p>Hands-free voice chat. Speech to text and the spoken reply both run on the server, so it works the same on a phone.</p></li>
@@ -250,7 +259,7 @@
 
       <h3 id="agents">Built for developers and agents</h3>
       <p class="note">Apps and AI agents get the same private box through standard interfaces. Point any OpenAI-style client at it by changing one URL.</p>
-      <ul class="cards four">
+      <ul class="cards four quiet">
         <li class="card"><h4>OpenAI-compatible API</h4><p>Same shape as OpenAI, tool calls included, streaming or not. Each person makes their own key.</p></li>
         <li class="card"><h4>Agent keys</h4><p>A stand-in key per agent, with a label, scopes and an expiry. Revoke it in one step. The real key never leaves home.</p></li>
         <li class="card"><h4>MCP server, 19 tools</h4><p>Models, chat, images, web search, speech, usage, status, the queue, sandboxes and agent keys, as tools.</p></li>
@@ -263,7 +272,7 @@
         <li><b>reap</b><span>removed when the task or timer ends</span></li>
       </ol>
       <h3 id="lab">The Lab: plan before you buy</h3>
-      <ul class="cards four">
+      <ul class="cards four quiet">
         <li class="card"><h4>Idea to stack</h4><p>Describe an app. Get the models, memory and speed it needs.</p></li>
         <li class="card"><h4>Will it fit</h4><p>Memory and tokens per second, predicted next to measured on real hardware.</p></li>
         <li class="card"><h4>Find models</h4><p>Hugging Face search with a fit badge for this machine, plus a model request queue.</p></li>
@@ -406,8 +415,8 @@
 
   <section class="s" id="universe" aria-labelledby="uni-h">
     <div class="wrap">
-      <p class="eyebrow" data-n="08">the nixfred universe</p>
       <h2 id="uni-h">85+ live sites. <em>Some of my favorites.</em></h2>
+      <p class="eyebrow" data-n="08">the nixfred universe</p>
       <p class="intro">Open source Omarchy plugins, a native linux shooter, a 24/7 radio station, a macOS simulation in the browser, and the open source machinery behind Larry. Everything else lives at <a href="https://nixfred.com">nixfred.com</a>.</p>
       <ul class="uni">
         <li><a href="https://graf.nixnet.dev"><span class="tag">observability</span><b>graf.nixnet.dev</b><p>The live, sanitized LGTM+P mission control this constellation came from.</p><span class="host">graf.nixnet.dev</span></a></li>
