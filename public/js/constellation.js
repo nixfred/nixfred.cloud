@@ -227,9 +227,9 @@
     varying float vTwinkle;
     void main() {
       vColor = aColor;
-      vTwinkle = 0.65 + 0.35 * sin(uTime * 1.9 + aPhase);
+      vTwinkle = 0.68 + 0.32 * sin(uTime * 1.9 + aPhase);
       vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-      gl_PointSize = clamp(aSize * (340.0 / max(80.0, -mvPos.z)), 1.2, 8.5);
+      gl_PointSize = clamp(aSize * (520.0 / max(80.0, -mvPos.z)), 1.8, 12.5);
       gl_Position = projectionMatrix * mvPos;
     }
   `;
@@ -241,8 +241,11 @@
     void main() {
       float d = length(gl_PointCoord - vec2(0.5));
       if (d > 0.5) discard;
-      float alpha = pow(1.0 - d * 2.0, 1.85) * vTwinkle;
-      gl_FragColor = vec4(vColor, alpha * 0.95);
+      float core = exp(-d * 9.5);
+      float halo = pow(clamp(1.0 - d * 2.0, 0.0, 1.0), 2.4);
+      vec3 col = mix(vColor, vec3(1.0, 1.0, 1.0), core * 0.78);
+      float alpha = clamp((halo * 0.65 + core * 0.95) * vTwinkle, 0.0, 1.0);
+      gl_FragColor = vec4(col, alpha * 0.92);
     }
   `;
 
@@ -272,6 +275,196 @@
     }
   `;
 
+  /* Infinite-resolution per-pixel GPU 3D Deep-Space Nebula Sky-Dome (zero pixelation at 4K/5K!) */
+  const NEBULA_SKY_VERT = `
+    varying vec3 vDir;
+    void main() {
+      vDir = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `;
+
+  const NEBULA_SKY_FRAG = `
+    precision highp float;
+    uniform float uTime;
+    varying vec3 vDir;
+
+    float h31(vec3 p) {
+      p = fract(p * 0.1031);
+      p += dot(p, p.yzx + 33.33);
+      return fract((p.x + p.y) * p.z);
+    }
+
+    // C2-smooth quintic 3D gradient-like value noise (zero voxel seams or blocky artifacts at 5K!)
+    float n3(vec3 x) {
+      vec3 i = floor(x);
+      vec3 f = fract(x);
+      f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+      return mix(
+        mix(mix(h31(i + vec3(0,0,0)), h31(i + vec3(1,0,0)), f.x),
+            mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
+        mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x),
+            mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y),
+        f.z
+      );
+    }
+
+    float fbm5(vec3 p) {
+      float v = 0.0;
+      float a = 0.5;
+      mat3 rot = mat3(
+         0.00,  0.80,  0.60,
+        -0.80,  0.36, -0.48,
+        -0.60, -0.48,  0.64
+      );
+      for (int i = 0; i < 5; i++) {
+        v += a * n3(p);
+        p = rot * p * 2.04 + vec3(1.9, -1.4, 2.3);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    float fbm7(vec3 p) {
+      float v = 0.0;
+      float a = 0.5;
+      mat3 rot = mat3(
+         0.00,  0.80,  0.60,
+        -0.80,  0.36, -0.48,
+        -0.60, -0.48,  0.64
+      );
+      for (int i = 0; i < 7; i++) {
+        v += a * n3(p);
+        p = rot * p * 2.06 + vec3(1.7, -1.3, 2.1);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    void main() {
+      vec3 d = normalize(vDir);
+      float t = uTime * 0.010;
+
+      // Tilted Galactic Milky Way band
+      vec3 galAxis = normalize(vec3(0.26, 0.88, -0.39));
+      float galLat = dot(d, galAxis);
+      float band = exp(-galLat * galLat * 4.8);
+      float coreGlow = exp(-galLat * galLat * 14.0);
+
+      // Multi-scale domain-warped JWST/Hubble cosmic gas filaments (silky per-pixel detail!)
+      vec3 q = vec3(
+        fbm5(d * 2.4 + vec3(t, -t * 0.5, 0.0)),
+        fbm5(d * 2.4 + vec3(4.2, t * 0.4, -2.1)),
+        fbm5(d * 2.4 + vec3(-3.1, 2.7, t * 0.6))
+      );
+      float nebA = fbm7(d * 3.8 + q * 2.05 + vec3(0.0, t * 0.25, -t * 0.2));
+      float nebB = fbm7(d * 6.4 - q * 1.65 + vec3(2.4, -1.7, 3.1));
+      float fineWisp = fbm5(d * 13.5 + q * 2.4 - vec3(1.3, 2.8, -0.9));
+
+      float ridge = 1.0 - abs(nebB * 2.0 - 1.0);
+      float filament = pow(clamp(ridge, 0.0, 1.0), 2.8);
+      float microFilament = pow(clamp(1.0 - abs(fineWisp * 2.0 - 1.0), 0.0, 1.0), 3.4);
+
+      // Sculpted dark molecular dust lanes & Bok pillars carved across the bright nebula core
+      float dustRaw = fbm7(d * 5.2 + q * 1.35 + vec3(7.1, -4.3, 1.8));
+      float dustMask = smoothstep(0.44, 0.76, dustRaw);
+      float dustEdge = smoothstep(0.38, 0.50, dustRaw) * (1.0 - smoothstep(0.50, 0.64, dustRaw));
+      float dustAbsorb = 1.0 - dustMask * (0.28 + band * 0.62);
+
+      vec3 voidCol = vec3(0.008, 0.015, 0.036);
+      vec3 cyanGas = vec3(0.05, 0.36, 0.64);
+      vec3 mintGas = vec3(0.10, 0.60, 0.50);
+      vec3 violetGas = vec3(0.32, 0.14, 0.64);
+      vec3 amberGas = vec3(0.84, 0.36, 0.10);
+
+      float cloudA = smoothstep(0.34, 0.84, nebA) * (0.34 + band * 0.96);
+      float cloudV = smoothstep(0.42, 0.86, q.y) * (0.26 + band * 0.74);
+      float cloudWarm = smoothstep(0.52, 0.88, nebA * q.x * 1.68) * (0.22 + band * 0.92);
+
+      vec3 col = voidCol;
+      col += cyanGas * cloudA * 0.44;
+      col += mintGas * (filament * 0.75 + microFilament * 0.35) * cloudA * 0.52;
+      col += violetGas * cloudV * 0.40;
+      col += amberGas * cloudWarm * (0.45 + filament * 0.75) * 0.48;
+      // Crisp ionized rim lighting along the edges of dark dust pillars
+      col += vec3(0.42, 0.82, 1.0) * dustEdge * band * (0.32 + microFilament * 0.45) * 0.36;
+      col += vec3(0.52, 0.76, 1.0) * coreGlow * filament * 0.16;
+      col *= dustAbsorb;
+
+      // Subtle screen-space dither eliminates 8-bit dark-sky gradient banding completely
+      float dither = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+      gl_FragColor = vec4(max(col + dither, 0.0), 1.0);
+    }
+  `;
+
+  /* Infinite-resolution per-pixel GPU 3D Parallax Volumetric Nebula Cloud Billboards */
+  const NEBULA_CLOUD_VERT = `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `;
+
+  const NEBULA_CLOUD_FRAG = `
+    precision highp float;
+    uniform float uTime;
+    uniform float uSeed;
+    uniform vec3 uColorA;
+    uniform vec3 uColorB;
+    uniform float uOpacity;
+    varying vec2 vUv;
+
+    float h21(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+
+    float n2(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+      return mix(
+        mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+        mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x),
+        f.y
+      );
+    }
+
+    float fbm(vec2 p) {
+      float v = 0.0;
+      float a = 0.52;
+      mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+      for (int i = 0; i < 6; i++) {
+        v += a * n2(p);
+        p = rot * p * 2.06 + vec2(1.7, -2.1);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    void main() {
+      vec2 p = (vUv - 0.5) * 2.0;
+      float r = length(p);
+      if (r > 1.0) discard;
+      float radial = pow(smoothstep(1.0, 0.08, r), 1.75);
+
+      float t = uTime * 0.030;
+      vec2 uv = p * 2.25 + vec2(uSeed * 3.7, -uSeed * 2.3);
+      vec2 warp = vec2(fbm(uv + vec2(t, 0.0)), fbm(uv + vec2(-t * 0.7, 3.1)));
+      float d1 = fbm(uv * 1.45 + warp * 1.65);
+      float d2 = fbm(uv * 3.1 - warp * 1.25 + vec2(t * 0.45, -t * 0.35));
+      float wisp = smoothstep(0.30, 0.85, d1 * 0.60 + d2 * 0.55);
+      float ridge = pow(clamp(1.0 - abs(d2 * 2.0 - 1.0), 0.0, 1.0), 2.7);
+
+      vec3 col = mix(uColorB, uColorA, clamp(d1 * 0.88 + ridge * 0.48, 0.0, 1.0));
+      col += vec3(0.92, 0.97, 1.0) * ridge * wisp * 0.24;
+      float alpha = radial * (wisp * 0.68 + ridge * 0.38) * uOpacity;
+      gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.52));
+    }
+  `;
+
   function seededRand(seed) {
     let s = seed % 2147483647;
     if (s <= 0) s += 2147483646;
@@ -293,38 +486,41 @@
   /**
    * Procedural equirectangular planetary diffuse + night-side emissive + wispy cloud textures.
    */
-  function createPlanetTextures(THREE, id, tier, accentHex) {
+  function createPlanetTextures(THREE, id, tier, accentHex, maxAniso = 4) {
     const rand = seededRand(hashString(id) + 17);
     const w = 512;
     const h = 256;
 
     const diffC = document.createElement('canvas');
-    diffC.width = w;
-    diffC.height = h;
+    diffC.width = w * 2;
+    diffC.height = h * 2;
     const dctx = diffC.getContext('2d');
+    dctx.scale(2, 2);
 
     const emisC = document.createElement('canvas');
-    emisC.width = w;
-    emisC.height = h;
+    emisC.width = w * 2;
+    emisC.height = h * 2;
     const ectx = emisC.getContext('2d');
+    ectx.scale(2, 2);
     ectx.fillStyle = '#000000';
     ectx.fillRect(0, 0, w, h);
 
-    // Procedural 3D topographic relief / storm-band bump map so spheres look sculpted, never flat!
+    // Full-HD 1024x512 procedural 3D topographic relief / storm-band bump map!
     const bumpC = document.createElement('canvas');
-    bumpC.width = w;
-    bumpC.height = h;
+    bumpC.width = w * 2;
+    bumpC.height = h * 2;
     const bctx = bumpC.getContext('2d');
+    bctx.scale(2, 2);
     bctx.fillStyle = '#707070';
     bctx.fillRect(0, 0, w, h);
-    for (let k = 0; k < 48; k++) {
+    for (let k = 0; k < 96; k++) {
       const bx = rand() * w;
-      const by = 16 + rand() * (h - 32);
-      const rx = tier === 'workstation' || id === 'larry' ? 28 + rand() * 68 : 10 + rand() * 34;
-      const ry = tier === 'workstation' || id === 'larry' ? 4 + rand() * 11 : 10 + rand() * 26;
-      const bright = k % 2 === 0 ? 235 : 32;
-      const bg = bctx.createRadialGradient(bx, by, 1, bx, by, rx);
-      bg.addColorStop(0, `rgba(${bright},${bright},${bright},0.78)`);
+      const by = 14 + rand() * (h - 28);
+      const rx = tier === 'workstation' || id === 'larry' ? 20 + rand() * 64 : 6 + rand() * 30;
+      const ry = tier === 'workstation' || id === 'larry' ? 2.5 + rand() * 9 : 6 + rand() * 22;
+      const bright = k % 2 === 0 ? 242 : 26;
+      const bg = bctx.createRadialGradient(bx, by, 0.8, bx, by, rx);
+      bg.addColorStop(0, `rgba(${bright},${bright},${bright},0.82)`);
       bg.addColorStop(0.65, `rgba(${bright},${bright},${bright},0.22)`);
       bg.addColorStop(1, 'rgba(112,112,112,0)');
       bctx.fillStyle = bg;
@@ -466,75 +662,87 @@
 
     const diffTex = new THREE.CanvasTexture(diffC);
     diffTex.colorSpace = THREE.SRGBColorSpace;
+    diffTex.anisotropy = maxAniso;
     const emisTex = new THREE.CanvasTexture(emisC);
     emisTex.colorSpace = THREE.SRGBColorSpace;
+    emisTex.anisotropy = maxAniso;
     const bumpTex = new THREE.CanvasTexture(bumpC);
+    bumpTex.anisotropy = maxAniso;
     return { map: diffTex, emissiveMap: emisTex, bumpMap: bumpTex };
   }
 
-  function createCloudDeckTexture(THREE, seed) {
+  function createCloudDeckTexture(THREE, seed, maxAniso = 4) {
     const rand = seededRand(seed);
     const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 128;
+    c.width = 1024;
+    c.height = 512;
     const ctx = c.getContext('2d');
-    ctx.clearRect(0, 0, 256, 128);
-    for (let i = 0; i < 36; i++) {
-      const x = rand() * 256;
-      const y = 14 + rand() * 100;
-      const rx = 18 + rand() * 44;
-      const ry = 3 + rand() * 8;
-      const g = ctx.createRadialGradient(x, y, 1, x, y, rx);
-      g.addColorStop(0, 'rgba(255,255,255,0.42)');
-      g.addColorStop(0.5, 'rgba(210,238,255,0.16)');
+    ctx.clearRect(0, 0, 1024, 512);
+    // High-resolution 1024x512 swirling atmospheric cloud bands + fine cirrus tendrils!
+    for (let i = 0; i < 96; i++) {
+      const x = rand() * 1024;
+      const y = 36 + rand() * 440;
+      const rx = 34 + rand() * 150;
+      const ry = 5 + rand() * 24;
+      const g = ctx.createRadialGradient(x, y, 2, x, y, rx);
+      g.addColorStop(0, `rgba(255,255,255,${(0.28 + rand() * 0.24).toFixed(2)})`);
+      g.addColorStop(0.45, 'rgba(214,242,255,0.16)');
       g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.ellipse(x, y, rx, ry, (rand() - 0.5) * 0.25, 0, Math.PI * 2);
+      ctx.ellipse(x, y, rx, ry, (rand() - 0.5) * 0.22, 0, Math.PI * 2);
       ctx.fill();
+    }
+    // Fine sheared cyclone wisps for razor-sharp fullscreen close-ups
+    ctx.lineCap = 'round';
+    for (let s = 0; s < 54; s++) {
+      const sx = rand() * 1024;
+      const sy = 44 + rand() * 424;
+      const len = 45 + rand() * 140;
+      const amp = 4 + rand() * 14;
+      ctx.strokeStyle = `rgba(235, 248, 255, ${(0.14 + rand() * 0.22).toFixed(2)})`;
+      ctx.lineWidth = 1.2 + rand() * 2.6;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.bezierCurveTo(sx + len * 0.33, sy - amp, sx + len * 0.66, sy + amp, sx + len, sy);
+      ctx.stroke();
     }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = maxAniso;
     return tex;
   }
 
-  function createRingTexture(THREE, hexColor) {
+  function createRingTexture(THREE, hexColor, maxAniso = 4) {
     const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 16;
+    c.width = 1024;
+    c.height = 32;
     const ctx = c.getContext('2d');
     const col = new THREE.Color(hexColor);
     const rgb = `${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)}`;
-    const grad = ctx.createLinearGradient(0, 0, 256, 0);
+    const grad = ctx.createLinearGradient(0, 0, 1024, 0);
     grad.addColorStop(0.0, `rgba(${rgb}, 0)`);
-    grad.addColorStop(0.14, `rgba(${rgb}, 0.56)`);
-    grad.addColorStop(0.32, `rgba(255,255,255, 0.78)`);
-    grad.addColorStop(0.46, `rgba(${rgb}, 0.48)`);
-    grad.addColorStop(0.54, `rgba(${rgb}, 0.04)`);
-    grad.addColorStop(0.62, `rgba(${rgb}, 0.68)`);
-    grad.addColorStop(0.84, `rgba(${rgb}, 0.34)`);
+    grad.addColorStop(0.12, `rgba(${rgb}, 0.52)`);
+    grad.addColorStop(0.24, `rgba(255,255,255, 0.72)`);
+    grad.addColorStop(0.32, `rgba(${rgb}, 0.42)`);
+    grad.addColorStop(0.45, `rgba(${rgb}, 0.66)`);
+    grad.addColorStop(0.52, `rgba(${rgb}, 0.03)`);
+    grad.addColorStop(0.58, `rgba(255,255,255, 0.82)`);
+    grad.addColorStop(0.70, `rgba(${rgb}, 0.56)`);
+    grad.addColorStop(0.80, `rgba(${rgb}, 0.14)`);
+    grad.addColorStop(0.86, `rgba(${rgb}, 0.44)`);
     grad.addColorStop(1.0, `rgba(${rgb}, 0)`);
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 256, 16);
+    ctx.fillRect(0, 0, 1024, 32);
+    // Crisp Saturn-style micro-ringlets
+    for (let x = 80; x < 960; x += 7) {
+      const a = 0.08 + ((x * 13) % 19) * 0.014;
+      ctx.fillStyle = x % 21 === 0 ? `rgba(255,255,255,${a.toFixed(2)})` : `rgba(0,0,0,${(a * 0.75).toFixed(2)})`;
+      ctx.fillRect(x, 0, 2, 32);
+    }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  }
-
-  function createGlowSpriteTexture(THREE, innerRgba, midRgba, outerRgba) {
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 256;
-    const ctx = c.getContext('2d');
-    const g = ctx.createRadialGradient(128, 128, 2, 128, 128, 128);
-    g.addColorStop(0, innerRgba);
-    g.addColorStop(0.32, midRgba);
-    g.addColorStop(0.7, outerRgba);
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 256);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = maxAniso;
     return tex;
   }
 
@@ -581,10 +789,10 @@
       this.cam = {
         yaw: 0.48,
         pitch: 0.34,
-        dist: 755,
+        dist: 820,
         targetYaw: 0.48,
         targetPitch: 0.34,
-        targetDist: 755,
+        targetDist: 820,
         focus: null,
         targetFocus: null,
         autoPilot: true,
@@ -648,7 +856,8 @@
         alpha: true,
         powerPreference: 'high-performance',
       });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.w < 640 ? 1.5 : 2));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.w < 640 ? 1.5 : 2.5));
+      this.maxAnisotropy = Math.min(8, this.renderer.capabilities?.getMaxAnisotropy?.() || 4);
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.35;
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -667,7 +876,7 @@
       const rimBack = new THREE.DirectionalLight(0x4fc3f7, 1.15);
       rimBack.position.set(340, -190, -340);
       this.scene.add(rimBack);
-      this.sunLight = new THREE.PointLight(0xffb866, 11.5, 2500, 0.08);
+      this.sunLight = new THREE.PointLight(0xffb866, 13.5, 2800, 0.08);
       this.sunLight.position.set(0, 0, 0);
       this.scene.add(this.sunLight);
 
@@ -700,7 +909,7 @@
 
     _buildDeepSpaceStarfield() {
       const THREE = this.THREE;
-      const count = 2400;
+      const count = 3600;
       const positions = new Float32Array(count * 3);
       const colors = new Float32Array(count * 3);
       const sizes = new Float32Array(count);
@@ -770,7 +979,7 @@
 
       for (let i = 0; i < count; i++) {
         const ang = rand() * Math.PI * 2;
-        const r = 135 + rand() * 145;
+        const r = 174 + rand() * 170;
         const elev = (rand() - 0.5) * 1.1;
         positions[i * 3] = Math.cos(ang) * Math.cos(elev) * r;
         positions[i * 3 + 1] = Math.sin(elev) * r * 0.65;
@@ -802,42 +1011,65 @@
       this.cosmosGroup.add(this.dustBelt);
     }
 
+    /**
+     * Infinite-resolution GPU procedural 3D Nebula Sky-Dome + parallax domain-warped GLSL cloud curtains.
+     * Renders razor-sharp cosmic filaments and dust lanes per-pixel at native Retina/4K resolution!
+     */
     _buildVolumetricNebulae() {
       const THREE = this.THREE;
-      const clouds = [
-        { pos: [-440, 210, -480], scale: 580, c1: 'rgba(94,242,192,0.14)', c2: 'rgba(56,189,248,0.05)' },
-        { pos: [500, -170, -430], scale: 600, c1: 'rgba(167,139,250,0.15)', c2: 'rgba(99,102,241,0.05)' },
-        { pos: [140, 340, 520], scale: 540, c1: 'rgba(255,107,0,0.12)', c2: 'rgba(255,179,71,0.04)' },
-        { pos: [-390, -290, 420], scale: 520, c1: 'rgba(56,189,248,0.13)', c2: 'rgba(94,242,192,0.04)' },
-        { pos: [520, 250, 290], scale: 480, c1: 'rgba(192,132,252,0.11)', c2: 'rgba(56,189,248,0.03)' },
-        { pos: [-540, 90, 180], scale: 500, c1: 'rgba(255,138,43,0.1)', c2: 'rgba(167,139,250,0.04)' },
+      // nixfred.cloud: phones get fewer fBm octaves and 4 curtains instead of 6 (same look, lighter GPU load).
+      const lite = (window.innerWidth || 1024) < 640;
+      const skyFrag = lite
+        ? NEBULA_SKY_FRAG.replace('i < 5; i++', 'i < 4; i++').replace('i < 7; i++', 'i < 5; i++')
+        : NEBULA_SKY_FRAG;
+      const cloudFrag = lite ? NEBULA_CLOUD_FRAG.replace('i < 6; i++', 'i < 4; i++') : NEBULA_CLOUD_FRAG;
+      this.nebulaSkyUniforms = { uTime: { value: 0 } };
+      const skyMat = new THREE.ShaderMaterial({
+        uniforms: this.nebulaSkyUniforms,
+        vertexShader: NEBULA_SKY_VERT,
+        fragmentShader: skyFrag,
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+      });
+      this.nebulaSkyDome = new THREE.Mesh(new THREE.SphereGeometry(2400, 64, 48), skyMat);
+      this.cosmosGroup.add(this.nebulaSkyDome);
+
+      // 6 Mid-deep 3D parallax procedural GLSL nebula curtains (per-pixel fBm wisps, zero blurry sprites!)
+      this.nebulaClouds = [];
+      const cloudDefs = [
+        { pos: [-780, 320, -820], scale: 960, seed: 1.3, cA: '#5EF2C0', cB: '#1d4ed8', op: 0.34 },
+        { pos: [840, -260, -760], scale: 1020, seed: 2.7, cA: '#a78bfa', cB: '#312e81', op: 0.36 },
+        { pos: [240, 560, 880], scale: 920, seed: 4.1, cA: '#ff8a2b', cB: '#6d28d9', op: 0.28 },
+        { pos: [-680, -480, 740], scale: 940, seed: 5.9, cA: '#38bdf8', cB: '#0f766e', op: 0.32 },
+        { pos: [880, 410, 520], scale: 880, seed: 7.4, cA: '#c084fc', cB: '#0284c7', op: 0.28 },
+        { pos: [-920, 140, 340], scale: 900, seed: 9.2, cA: '#ffb347', cB: '#4f46e5', op: 0.26 },
       ];
-      this.nebulae = [];
-      const extra = [
-        { pos: [-980, 420, -1100], scale: 920, c1: 'rgba(127,249,188,0.07)', c2: 'rgba(54,226,240,0.025)' },
-        { pos: [1120, -360, -980], scale: 980, c1: 'rgba(167,139,250,0.08)', c2: 'rgba(54,226,240,0.02)' },
-        { pos: [760, 620, -860], scale: 860, c1: 'rgba(54,226,240,0.06)', c2: 'rgba(127,249,188,0.02)' },
-      ];
-      for (const cl of clouds.concat(extra)) {
-        const tex = createGlowSpriteTexture(THREE, cl.c1, cl.c2, 'rgba(0,0,0,0)');
-        const mat = new THREE.SpriteMaterial({
-          map: tex,
+      const planeGeo = new THREE.PlaneGeometry(1, 1);
+      for (const cl of lite ? cloudDefs.slice(0, 4) : cloudDefs) {
+        const u = {
+          uTime: { value: 0 },
+          uSeed: { value: cl.seed },
+          uColorA: { value: new THREE.Color(cl.cA) },
+          uColorB: { value: new THREE.Color(cl.cB) },
+          uOpacity: { value: cl.op },
+        };
+        const mat = new THREE.ShaderMaterial({
+          uniforms: u,
+          vertexShader: NEBULA_CLOUD_VERT,
+          fragmentShader: cloudFrag,
           transparent: true,
           depthWrite: false,
           depthTest: true,
           blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          fog: false,
         });
-        const sp = new THREE.Sprite(mat);
-        sp.position.set(cl.pos[0], cl.pos[1], cl.pos[2]);
-        sp.scale.set(cl.scale, cl.scale, 1);
-        sp.renderOrder = -3;
-        this.cosmosGroup.add(sp);
-        this.nebulae.push({
-          sprite: sp,
-          base: sp.position.clone(),
-          phase: this.nebulae.length * 1.7,
-          amp: 18 + (this.nebulae.length % 3) * 8,
-        });
+        const mesh = new THREE.Mesh(planeGeo, mat);
+        mesh.position.set(cl.pos[0], cl.pos[1], cl.pos[2]);
+        mesh.scale.set(cl.scale, cl.scale, 1);
+        this.cosmosGroup.add(mesh);
+        this.nebulaClouds.push({ mesh, uniforms: u });
       }
     }
 
@@ -935,9 +1167,9 @@
     _buildGeodesicLatencyShells() {
       const THREE = this.THREE;
       this.latencyShellDefs = [
-        { r: 218, label: '< 1 ms · HEX CORE', color: 0x5ef2c0, opacity: 0.14, tagVec: new THREE.Vector3(218 * 0.78, 218 * 0.56, 218 * 0.27) },
-        { r: 296, label: '1-15 ms · LAN / WIFI', color: 0x38bdf8, opacity: 0.13, tagVec: new THREE.Vector3(296 * 0.94, -296 * 0.22, -296 * 0.25) },
-        { r: 364, label: '35+ ms · CLOUD / WAN', color: 0xa78bfa, opacity: 0.14, tagVec: new THREE.Vector3(-364 * 0.72, -364 * 0.52, 364 * 0.45) },
+        { r: 248, label: '< 1 ms · HEX CORE', color: 0x5ef2c0, opacity: 0.14, tagVec: new THREE.Vector3(248 * 0.78, 248 * 0.56, 248 * 0.27) },
+        { r: 334, label: '1-15 ms · LAN / WIFI', color: 0x38bdf8, opacity: 0.13, tagVec: new THREE.Vector3(334 * 0.94, -334 * 0.22, -334 * 0.25) },
+        { r: 414, label: '35+ ms · CLOUD / WAN', color: 0xa78bfa, opacity: 0.14, tagVec: new THREE.Vector3(-414 * 0.72, -414 * 0.52, 414 * 0.45) },
       ];
 
       const makeCirclePoints = (r, segments = 96) => {
@@ -996,7 +1228,7 @@
         vertexShader: SUN_VERT,
         fragmentShader: SUN_FRAG,
       });
-      const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(42, 56, 56), sunMat);
+      const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(70, 72, 72), sunMat);
       sunMesh.userData.hostId = 'hex';
       group.add(sunMesh);
 
@@ -1004,8 +1236,8 @@
       const coronaMat = new THREE.ShaderMaterial({
         uniforms: {
           uColor: { value: new THREE.Color('#ff7b1c') },
-          uIntensity: { value: 1.05 },
-          uPower: { value: 2.2 },
+          uIntensity: { value: 1.12 },
+          uPower: { value: 2.15 },
         },
         vertexShader: ATMOS_VERT,
         fragmentShader: ATMOS_FRAG,
@@ -1014,13 +1246,13 @@
         blending: THREE.AdditiveBlending,
         side: THREE.BackSide,
       });
-      const coronaMesh = new THREE.Mesh(new THREE.SphereGeometry(51, 40, 40), coronaMat);
+      const coronaMesh = new THREE.Mesh(new THREE.SphereGeometry(84, 48, 48), coronaMat);
       group.add(coronaMesh);
 
       // Spinning volumetric coronal god-ray billboard behind hex
       this.coronaRayUniforms = { uTime: { value: 0 }, uPower: { value: 0.55 } };
       const rayPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(188, 188),
+        new THREE.PlaneGeometry(310, 310),
         new THREE.ShaderMaterial({
           uniforms: this.coronaRayUniforms,
           vertexShader: CORONA_RAY_VERT,
@@ -1035,25 +1267,25 @@
       // 4 Animated 3D Magnetic Solar Prominence Loops arching off hex's boiling surface!
       const prominences = [];
       const promConfigs = [
-        { rot: [0.3, 0.2, 0.4], apex: 56, span: 1.05, speed: 3.4 },
-        { rot: [2.1, -1.2, 0.7], apex: 53, span: 0.95, speed: 4.1 },
-        { rot: [-1.1, 2.3, -0.5], apex: 58, span: 1.12, speed: 2.9 },
-        { rot: [0.9, -2.4, 1.8], apex: 52, span: 0.9, speed: 3.8 },
+        { rot: [0.3, 0.2, 0.4], apex: 96, span: 1.05, speed: 3.4 },
+        { rot: [2.1, -1.2, 0.7], apex: 92, span: 0.95, speed: 4.1 },
+        { rot: [-1.1, 2.3, -0.5], apex: 100, span: 1.12, speed: 2.9 },
+        { rot: [0.9, -2.4, 1.8], apex: 90, span: 0.9, speed: 3.8 },
       ];
       for (const pc of promConfigs) {
         const pts = [];
         for (let i = 0; i <= 20; i++) {
           const t = i / 20;
           const a = (t - 0.5) * pc.span;
-          const r = 35.5 + Math.sin(t * Math.PI) * (pc.apex - 35.5);
-          pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, Math.sin(t * Math.PI) * 7));
+          const r = 61.5 + Math.sin(t * Math.PI) * (pc.apex - 61.5);
+          pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, Math.sin(t * Math.PI) * 11));
         }
         const curve = new THREE.CatmullRomCurve3(pts);
-        const tubeGeo = new THREE.TubeGeometry(curve, 28, 1.05, 8, false);
+        const tubeGeo = new THREE.TubeGeometry(curve, 32, 1.65, 10, false);
         const pUniforms = {
           uTime: { value: 0 },
           uSpeed: { value: pc.speed },
-          uOpacity: { value: 0.85 },
+          uOpacity: { value: 0.88 },
           uColorA: { value: new THREE.Color('#ff4d00') },
           uColorB: { value: new THREE.Color('#fff1b8') },
         };
@@ -1073,15 +1305,15 @@
 
       // Twin counter-rotating 3D plasma gyroscope rings
       const gyro1 = new THREE.Mesh(
-        new THREE.TorusGeometry(53, 0.68, 12, 96),
+        new THREE.TorusGeometry(88, 1.0, 14, 112),
         new THREE.MeshBasicMaterial({ color: 0xffa03c, transparent: true, opacity: 0.54, blending: THREE.AdditiveBlending, depthWrite: false }),
       );
       gyro1.rotation.set(1.12, 0.35, 0.2);
       group.add(gyro1);
 
       const gyro2 = new THREE.Mesh(
-        new THREE.TorusGeometry(60, 0.48, 10, 96),
-        new THREE.MeshBasicMaterial({ color: 0x5ef2c0, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false }),
+        new THREE.TorusGeometry(98, 0.72, 12, 112),
+        new THREE.MeshBasicMaterial({ color: 0x5ef2c0, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false }),
       );
       gyro2.rotation.set(-0.85, 0.9, 0.45);
       group.add(gyro2);
@@ -1090,11 +1322,11 @@
       const hexMoons = [];
       ['#FFB347', '#5EF2C0'].forEach((mc, mi) => {
         const mMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(2.1, 16, 16),
+          new THREE.SphereGeometry(3.1, 20, 20),
           new THREE.MeshBasicMaterial({ color: new THREE.Color(mc) }),
         );
         group.add(mMesh);
-        hexMoons.push({ mesh: mMesh, dist: 68 + mi * 8, angle: mi * 3.1, speed: 0.65 - mi * 0.14, tilt: mi === 0 ? 0.45 : -0.52 });
+        hexMoons.push({ mesh: mMesh, dist: 108 + mi * 12, angle: mi * 3.1, speed: 0.65 - mi * 0.14, tilt: mi === 0 ? 0.45 : -0.52 });
       });
 
       this.hexRig = { group, sunMesh, coronaMesh, coronaMat, rayPlane, prominences, gyro1, gyro2, hexMoons };
@@ -1106,7 +1338,7 @@
      */
     _buildUnifiWarpGate() {
       const THREE = this.THREE;
-      const pos = new THREE.Vector3(-355, 148, 200);
+      const pos = new THREE.Vector3(-410, 168, 232);
       const group = new THREE.Group();
       group.position.copy(pos);
       group.lookAt(0, 0, 0);
@@ -1402,6 +1634,86 @@
       if (resetBtn) {
         resetBtn.addEventListener('click', () => this.resetCamera());
       }
+      const fsBtn = document.getElementById('topo-fullscreen-btn');
+      if (fsBtn) {
+        fsBtn.addEventListener('click', () => this.toggleFullscreen());
+      }
+      const fsExitFab = document.getElementById('topo-fs-exit-fab');
+      if (fsExitFab) {
+        fsExitFab.addEventListener('click', () => this.exitFullscreen());
+      }
+      const onFsChange = () => this._syncFullscreenUi();
+      document.addEventListener('fullscreenchange', onFsChange);
+      document.addEventListener('webkitfullscreenchange', onFsChange);
+    }
+
+    isFullscreen() {
+      const stage = document.getElementById('topo-stage');
+      if (!stage) return false;
+      const nativeEl = document.fullscreenElement || document.webkitFullscreenElement;
+      return nativeEl === stage || stage.classList.contains('is-fullscreen');
+    }
+
+    async toggleFullscreen() {
+      const stage = document.getElementById('topo-stage');
+      if (!stage) return;
+      if (this.isFullscreen()) {
+        await this.exitFullscreen();
+        return;
+      }
+      const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+      if (req) {
+        try {
+          await req.call(stage);
+          this._syncFullscreenUi();
+          return;
+        } catch {
+          // Fallback to fixed-viewport fullscreen (e.g., iOS Safari or headless browser)
+        }
+      }
+      stage.classList.add('is-fullscreen');
+      document.body.classList.add('topo-is-fullscreen');
+      this._syncFullscreenUi();
+    }
+
+    async exitFullscreen() {
+      const stage = document.getElementById('topo-stage');
+      if (!stage) return;
+      const nativeEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (nativeEl === stage) {
+        const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exitFn) {
+          try {
+            await exitFn.call(document);
+          } catch {}
+        }
+      }
+      stage.classList.remove('is-fullscreen');
+      document.body.classList.remove('topo-is-fullscreen');
+      this._syncFullscreenUi();
+    }
+
+    _syncFullscreenUi() {
+      const active = this.isFullscreen();
+      const stage = document.getElementById('topo-stage');
+      if (stage && !active) {
+        stage.classList.remove('is-fullscreen');
+        document.body.classList.remove('topo-is-fullscreen');
+      } else if (active) {
+        document.body.classList.add('topo-is-fullscreen');
+        this.inViewport = true;
+      }
+      const btn = document.getElementById('topo-fullscreen-btn');
+      const lbl = document.getElementById('topo-fs-label');
+      if (btn) {
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      }
+      if (lbl) {
+        lbl.textContent = active ? 'Exit Full' : 'Fullscreen';
+      }
+      requestAnimationFrame(() => this._resize());
+      setTimeout(() => this._resize(), 140);
     }
 
     setCameraPreset(preset) {
@@ -1443,7 +1755,7 @@
     }
 
     _defaultDist() {
-      return this.w < 640 ? 880 : 755;
+      return this.w < 640 ? 960 : 820;
     }
 
     _fmtLatency(ms) {
@@ -1458,7 +1770,7 @@
       const logMin = Math.log10(0.04);
       const logMax = Math.log10(70);
       const frac = Math.max(0, Math.min(1.04, (Math.log10(clamped) - logMin) / (logMax - logMin)));
-      return 112 + frac * 248;
+      return 158 + frac * 260;
     }
 
     _cpuToPhysics(cpuPct, orbitR) {
@@ -1466,7 +1778,7 @@
       const cpuNorm = Math.pow(pct / 100, 0.72);
       // True 3D tangential speed (world units/sec) driven purely by CPU load so speed is visually honest across shells
       const linearSpeed = 11 + cpuNorm * 88;
-      const angularSpeed = Math.max(0.032, Math.min(0.48, linearSpeed / Math.max(112, orbitR)));
+      const angularSpeed = Math.max(0.032, Math.min(0.48, linearSpeed / Math.max(158, orbitR)));
       const spinSpeed = 0.1 + cpuNorm * 1.65;
       const trailPts = Math.round(10 + cpuNorm * 34);
       return { cpuPct: pct, cpuNorm, linearSpeed, angularSpeed, spinSpeed, trailPts };
@@ -1515,13 +1827,13 @@
       this.planetsGroup.add(group);
 
       const accent = n.accent || '#5EF2C0';
-      const { map, emissiveMap, bumpMap } = createPlanetTextures(THREE, n.id, n.tier, accent);
+      const { map, emissiveMap, bumpMap } = createPlanetTextures(THREE, n.id, n.tier, accent, this.maxAnisotropy);
 
       const spinAxis = new THREE.Group();
       spinAxis.rotation.z = (((rank * 41) % 100) / 100 - 0.5) * 0.45;
       group.add(spinAxis);
 
-      // True sculpted 3D PBR planet shader: glossy specular + procedural relief bumpMap + night-side circuit glow
+      // True sculpted 3D PBR planet shader: glossy specular + 1024x512 relief bumpMap + night-side circuit glow
       const bodyMat = new THREE.MeshStandardMaterial({
         map,
         emissiveMap,
@@ -1532,16 +1844,16 @@
         roughness: n.tier === 'workstation' || n.id === 'larry' ? 0.26 : 0.36,
         metalness: n.tier === 'hex-guest' ? 0.22 : 0.14,
       });
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 44, 44), bodyMat);
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), bodyMat);
       mesh.userData.hostId = n.id;
       spinAxis.add(mesh);
 
-      // Counter-rotating 3D atmospheric cloud-deck layer for rich spherical depth parallax!
+      // Counter-rotating 1024x512 HD 3D atmospheric cloud-deck layer for crisp spherical depth parallax!
       let cloudMesh = null;
       if (n.tier === 'workstation' || n.id === 'larry' || n.id === 'graf' || n.id === 'nixnet' || n.id === 'whi') {
-        const cloudTex = createCloudDeckTexture(THREE, hashString(n.id) + 99);
+        const cloudTex = createCloudDeckTexture(THREE, hashString(n.id) + 99, this.maxAnisotropy);
         cloudMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(1.045, 32, 32),
+          new THREE.SphereGeometry(1.045, 48, 48),
           new THREE.MeshStandardMaterial({
             map: cloudTex,
             transparent: true,
@@ -1588,7 +1900,7 @@
       let ringMesh = null;
       if (n.id === 'graf' || n.id === 'fnix' || n.id === 'ai' || n.id === 'larry') {
         const ringColor = n.id === 'graf' ? '#FF8A2B' : n.id === 'fnix' ? '#C084FC' : n.id === 'ai' ? '#5EF2C0' : '#38BDF8';
-        const ringTex = createRingTexture(THREE, ringColor);
+        const ringTex = createRingTexture(THREE, ringColor, this.maxAnisotropy);
         const rGeo = new THREE.RingGeometry(1.3, 1.84, 64);
         const posAttr = rGeo.attributes.position;
         const uvAttr = rGeo.attributes.uv;
@@ -1864,8 +2176,8 @@
             inc: 0,
             targetInc: 0,
             nodeYaw: 0,
-            size: 42,
-            targetSize: 42,
+            size: 70,
+            targetSize: 70,
             bw: hexBw,
             bwNorm: powerNorm,
             pos: new this.THREE.Vector3(0, 0, 0),
@@ -2369,6 +2681,7 @@
         const hit = this._hitTest(ev.clientX, ev.clientY, this.w < 640);
         if (!hit) return;
         if (hit.isWarpGate) {
+          if (this.isFullscreen()) this.exitFullscreen();
           document.getElementById('unifi-gateway')?.scrollIntoView({ behavior: 'smooth' });
           return;
         }
@@ -2381,7 +2694,8 @@
     _resize() {
       const parent = this.canvas.parentElement || this.canvas;
       const rect = parent.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, this.w < 640 ? 1.5 : 2);
+      const dprCap = Math.min(window.devicePixelRatio || 1, this.w < 640 ? 1.5 : 2.5);
+      const dpr = Math.max(1, dprCap * (this.qualityScale || 1));
       this.w = Math.max(320, rect.width);
       this.h = Math.max(420, rect.height);
 
@@ -2512,11 +2826,32 @@
        60FPS WEBGL SIMULATION + VOLUMETRIC PLASMA CONDUITS + DIRECTOR CAMERA
        ======================================================================== */
 
+    // nixfred.cloud: if frames stay slow (weak phone or software GL), shed GPU load in two steps
+    // (fewer nebula curtains, then a lower pixel ratio) instead of stuttering.
+    _perfWatch(rawMs) {
+      if (!(rawMs > 0) || rawMs > 1000) return;
+      const w = this._pw || (this._pw = { skip: 24, n: 0, sum: 0, steps: 0 });
+      if (w.skip > 0) { w.skip--; return; }
+      w.n++; w.sum += rawMs;
+      if (w.n < 48) return;
+      const avg = w.sum / w.n;
+      w.n = 0; w.sum = 0;
+      if (avg <= 40 || w.steps >= 2) return;
+      w.steps++;
+      const keep = w.steps === 1 ? 3 : 0;
+      (this.nebulaClouds || []).forEach((nc, i) => { nc.mesh.visible = i < keep; });
+      this.qualityScale = w.steps === 1 ? 0.8 : 0.6;
+      this._resize();
+      w.skip = 24;
+    }
+
     _loop(now) {
-      const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
+      const rawMs = now - this.lastTime;
+      const dt = Math.min(0.05, Math.max(0.001, rawMs / 1000));
       this.lastTime = now;
 
       if (!document.hidden && this.webglReady && this.inViewport) {
+        this._perfWatch(rawMs);
         this._step(dt, now);
         this.renderer.render(this.scene, this.camera);
         this._drawHudOverlay(now);
@@ -2579,6 +2914,14 @@
       }
       const sec = now * 0.001;
       if (this.starUniforms) this.starUniforms.uTime.value = sec;
+      if (this.nebulaSkyUniforms) this.nebulaSkyUniforms.uTime.value = sec;
+      if (this.nebulaSkyDome) this.nebulaSkyDome.rotation.y += dt * 0.003;
+      if (this.nebulaClouds) {
+        for (const nc of this.nebulaClouds) {
+          nc.uniforms.uTime.value = sec;
+          nc.mesh.lookAt(this.camera.position);
+        }
+      }
 
       // 1. Animate hex Dyson Fusion Core, solar prominences, coronal god-rays & sentinel moons
       const powerNorm = Math.max(0.15, Math.min(1, this.hexPowerW / 170));
@@ -2609,7 +2952,7 @@
         this.hexRig.gyro1.rotation.y += dt * 0.15;
         this.hexRig.gyro2.rotation.x -= dt * 0.19;
         this.hexRig.gyro2.rotation.z -= dt * 0.13;
-        this.sunLight.intensity = 9.0 + powerNorm * 2.8;
+        this.sunLight.intensity = 11.0 + powerNorm * 3.5;
 
         for (const m of this.hexRig.hexMoons) {
           if (!this.orbitsPaused) m.angle += m.speed * dt;
@@ -2637,16 +2980,6 @@
 
       // 3. Cosmic starfield, rotating data-dust belt & shooting meteors
       if (this.starField) this.starField.rotation.y += dt * 0.008;
-      if (this.nebulae) {
-        for (const nb of this.nebulae) {
-          const t = this.simTime * 0.035 + nb.phase;
-          nb.sprite.position.set(
-            nb.base.x + Math.sin(t) * nb.amp,
-            nb.base.y + Math.cos(t * 0.7) * nb.amp * 0.45,
-            nb.base.z + Math.sin(t * 0.55) * nb.amp * 0.6,
-          );
-        }
-      }
       if (this.dustBelt) {
         this.dustBelt.rotation.y -= dt * 0.022;
         this.dustBelt.rotation.x = Math.sin(sec * 0.08) * 0.14;
@@ -3125,7 +3458,7 @@
             if (gp) this.cam.targetFocus.copy(gp.pos).multiplyScalar(0.35);
             else this.cam.targetFocus.set(0, 0, 0);
             this.cam.targetPitch = 0.2 + Math.sin(sec * 0.5) * 0.18;
-            this.cam.targetDist = this.w < 640 ? 410 : 335;
+            this.cam.targetDist = this.w < 640 ? 470 : 395;
           } else if (shotIdx === 2 && this.topBwNode) {
             // Shot 3: Top-Bandwidth Giant Close Flyby
             const tp = this.planets.get(this.topBwNode.id);
@@ -3278,7 +3611,7 @@
         if (!this._isPlanetVisible(p)) continue;
         const pr = this._projectToScreen(p.pos);
         if (!pr) continue;
-        const worldR = p.id === 'hex' ? 42 * hexPowerScale : p.size;
+        const worldR = p.id === 'hex' ? 70 * hexPowerScale : p.size;
         const screenR = Math.max(compact ? 11 : 13, (worldR / Math.max(40, pr.dist)) * pxPerUnitAt1);
         projected.push({
           planet: p,
@@ -3376,9 +3709,9 @@
         if (isHex) {
           lines.push({
             text: 'HEX',
-            dy: r >= 34 ? -r * 0.36 : -r * 0.24,
-            idealPx: Math.min(20, r * 0.42),
-            minPx: 9.5,
+            dy: r >= 34 ? -r * 0.34 : -r * 0.24,
+            idealPx: Math.min(36, r * 0.44),
+            minPx: 11,
             weight: 900,
             family: 'Kanit, sans-serif',
             color: '#fffaf0',
@@ -3388,8 +3721,8 @@
             lines.push({
               text: bwStr,
               dy: r >= 34 ? 0 : r * 0.14,
-              idealPx: Math.min(11.5, r * 0.24),
-              minPx: 7.2,
+              idealPx: Math.min(17.5, r * 0.23),
+              minPx: 8,
               weight: 700,
               family: 'JetBrains Mono, monospace',
               color: '#5EF2C0',
@@ -3399,9 +3732,9 @@
           if (r >= 30) {
             lines.push({
               text: `${Math.round(this.hexPowerW)}W · ${cpuStr} · ${Math.round(this.hexGpuTempC)}°C`,
-              dy: r * 0.36,
-              idealPx: Math.min(9.5, r * 0.2),
-              minPx: 6.8,
+              dy: r * 0.34,
+              idealPx: Math.min(13.5, r * 0.17),
+              minPx: 7.2,
               weight: 700,
               family: 'JetBrains Mono, monospace',
               color: '#ffd999',
@@ -3411,7 +3744,7 @@
             lines.push({
               text: `${Math.round(this.hexPowerW)}W · ${cpuStr}`,
               dy: r * 0.42,
-              idealPx: 8,
+              idealPx: 8.5,
               minPx: 6.5,
               weight: 700,
               family: 'JetBrains Mono, monospace',
