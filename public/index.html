@@ -32,7 +32,7 @@
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts.css?v=1b1053de">
-<link rel="stylesheet" href="/home.css?v=7b2e4a9d">
+<link rel="stylesheet" href="/home.css?v=6c6db962">
 <link rel="stylesheet" href="/accents.css?v=bade772e">
 <script src="/vendor/three.bundle.min.js?v=f18e8ac5" defer></script>
 <script src="/js/fleet-data.js?v=9511eae0" defer></script>
@@ -110,12 +110,12 @@
       <h2 id="can-h">The whole stack. <em>Rack to production.</em></h2>
       <p class="intro">I make AI actually work inside companies. Not slides. I pick the silicon, carve it up, wire the network, run the models, give the agents their own walls, watch every metric, and back it all up. Then I keep it running with an AI co-worker that remembers everything.</p>
       <ul class="cards cap">
-        <li class="card"><span class="ico" aria-hidden="true">&gt;_</span><h4>Bare metal and Proxmox</h4><p>One quiet box carved into 36 VMs and LXCs: AI lab, radio studio, git, DNS, notebooks, sandboxes and an Omarchy Server test lab cloned from golden images.</p><p class="proof">proxmox ve on hex, 1.8TB fast nvme, pbs vault</p></li>
-        <li class="card flame"><span class="ico" aria-hidden="true">AI</span><h4>Local AI on my own silicon</h4><p>Ryzen AI MAX+ 395 with a Radeon 8060S that can address 80 GiB. Ollama, Open WebUI, ComfyUI and an OpenAI-compatible API. No rented GPUs, no per-token bill.</p><p class="proof">40+ local models, measured tok/s each</p></li>
-        <li class="card sky"><span class="ico" aria-hidden="true">LG</span><h4>Observability, all five pillars</h4><p>Grafana, Prometheus, Loki, Tempo and Pyroscope plus Alertmanager and Blackbox, in one unprivileged LXC, collecting from linux and macOS through Grafana Alloy.</p><p class="proof">60k series, 32/32 targets up</p></li>
-        <li class="card violet"><span class="ico" aria-hidden="true">0</span><h4>Zero-trust edge</h4><p>Everything private rides Tailscale WireGuard. Anything public leaves through a Cloudflare Tunnel with a server-side sanitizer in front. Not one port open at home.</p><p class="proof">0 open home ports</p></li>
-        <li class="card pink"><span class="ico" aria-hidden="true">70</span><h4>A bot fleet with jobs</h4><p>70+ named AI agents, each with one job and house rules: security scans, Proxmox, backups, the overnight newspaper, X, sites, phone calls. They share one memory.</p><p class="proof">one shared memory, all can see all</p></li>
-        <li class="card"><span class="ico" aria-hidden="true">L</span><h4>An AI that remembers</h4><p>Larry is my persistent AI engineer across every host, with laws written after real mistakes and hooks that make it show proof before it says done. The machinery is open source.</p><p class="proof">nixfredos.com, free, one paste</p></li>
+        <li class="card"><span class="ico" aria-hidden="true">&gt;_</span><h3>Bare metal and Proxmox</h3><p>One quiet box carved into 36 VMs and LXCs: AI lab, radio studio, git, DNS, notebooks, sandboxes and an Omarchy Server test lab cloned from golden images.</p><p class="proof">proxmox ve on hex, 1.8TB fast nvme, pbs vault</p></li>
+        <li class="card flame"><span class="ico" aria-hidden="true">AI</span><h3>Local AI on my own silicon</h3><p>Ryzen AI MAX+ 395 with a Radeon 8060S that can address 80 GiB. Ollama, Open WebUI, ComfyUI and an OpenAI-compatible API. No rented GPUs, no per-token bill.</p><p class="proof">40+ local models, measured tok/s each</p></li>
+        <li class="card sky"><span class="ico" aria-hidden="true">LG</span><h3>Observability, all five pillars</h3><p>Grafana, Prometheus, Loki, Tempo and Pyroscope plus Alertmanager and Blackbox, in one unprivileged LXC, collecting from linux and macOS through Grafana Alloy.</p><p class="proof">60k series, 32/32 targets up</p></li>
+        <li class="card violet"><span class="ico" aria-hidden="true">0</span><h3>Zero-trust edge</h3><p>Everything private rides Tailscale WireGuard. Anything public leaves through a Cloudflare Tunnel with a server-side sanitizer in front. Not one port open at home.</p><p class="proof">0 open home ports</p></li>
+        <li class="card pink"><span class="ico" aria-hidden="true">70</span><h3>A bot fleet with jobs</h3><p>70+ named AI agents, each with one job and house rules: security scans, Proxmox, backups, the overnight newspaper, X, sites, phone calls. They share one memory.</p><p class="proof">one shared memory, all can see all</p></li>
+        <li class="card"><span class="ico" aria-hidden="true">L</span><h3>An AI that remembers</h3><p>Larry is my persistent AI engineer across every host, with laws written after real mistakes and hooks that make it show proof before it says done. The machinery is open source.</p><p class="proof">nixfredos.com, free, one paste</p></li>
       </ul>
     </div>
   </section>
@@ -137,7 +137,7 @@
           <div><dt>guests</dt><dd><span id="guestcount">36</span> vms + lxcs</dd></div>
         </dl>
         <div class="panel">
-          <div class="panel-h"><h4>Silicon thermals and APU power</h4><span>1h window</span></div>
+          <div class="panel-h"><h3>Silicon thermals and APU power</h3><span>1h window</span></div>
           <svg class="chart" id="hexchart" viewBox="0 0 600 190" preserveAspectRatio="none" role="img" aria-label="hex CPU temperature, GPU temperature and APU power over one hour"></svg>
           <div class="keys" aria-hidden="true"><span class="k-cpu">cpu tctl °C</span><span class="k-gpu">8060S gpu °C</span><span class="k-w">apu watts</span></div>
         </div>
@@ -173,10 +173,10 @@
       <h2 id="obs-h">A full <em>LGTM+P</em> stack. Self-hosted. Self-observing.</h2>
       <p class="intro">Metrics, logs, traces and profiles from every machine land in one unprivileged Debian 13 container called <code>graf</code>. The public showpiece reads it through a strict sanitizer and leaves through a Cloudflare Tunnel. A blackbox probe even watches the public site from inside.</p>
       <div class="pipe">
-        <div class="stage"><h5>edge collectors</h5><ul><li>Grafana Alloy x16<small>linux + macOS remote-write</small></li><li>journald to Loki<small>systemd logs</small></li><li>pve-exporter<small>36 proxmox guests</small></li><li>blackbox probes<small>http, tcp, icmp</small></li></ul></div>
-        <div class="stage"><h5>storage engines</h5><ul><li>Prometheus 3.16<small>metrics</small></li><li>Loki 3.7<small>logs</small></li><li>Tempo 3.1<small>otlp traces from NixCore</small></li><li>Pyroscope 2.5<small>continuous profiles</small></li></ul></div>
-        <div class="stage"><h5>grafana engine</h5><ul><li>Grafana 13.3<small>5 universe dashboards</small></li><li>Alertmanager 0.35<small>5 slo rules armed</small></li></ul></div>
-        <div class="stage"><h5>public edge</h5><ul><li>Bun + TypeScript sanitizer<small>strips ips, clients, secrets</small></li><li>Cloudflare Tunnel<small>zero inbound ports</small></li><li>graf.nixnet.dev<small>public, sanitized</small></li></ul></div>
+        <div class="stage"><h3>edge collectors</h3><ul><li>Grafana Alloy x16<small>linux + macOS remote-write</small></li><li>journald to Loki<small>systemd logs</small></li><li>pve-exporter<small>36 proxmox guests</small></li><li>blackbox probes<small>http, tcp, icmp</small></li></ul></div>
+        <div class="stage"><h3>storage engines</h3><ul><li>Prometheus 3.16<small>metrics</small></li><li>Loki 3.7<small>logs</small></li><li>Tempo 3.1<small>otlp traces from NixCore</small></li><li>Pyroscope 2.5<small>continuous profiles</small></li></ul></div>
+        <div class="stage"><h3>grafana engine</h3><ul><li>Grafana 13.3<small>5 universe dashboards</small></li><li>Alertmanager 0.35<small>5 slo rules armed</small></li></ul></div>
+        <div class="stage"><h3>public edge</h3><ul><li>Bun + TypeScript sanitizer<small>strips ips, clients, secrets</small></li><li>Cloudflare Tunnel<small>zero inbound ports</small></li><li>graf.nixnet.dev<small>public, sanitized</small></li></ul></div>
       </div>
       <div class="flowbar" aria-hidden="true"></div>
       <div class="kpis" id="kpis"><div class="kpi"><b>61,710</b><span>active metric series</span></div><div class="kpi"><b>1,688</b><span>samples per second</span></div><div class="kpi"><b>84,168</b><span>log lines in an hour</span></div><div class="kpi ok"><b>33/33</b><span>scrape targets up</span></div><div class="kpi ok"><b>4/4</b><span>synthetic probes up</span></div><div class="kpi ok"><b>0 firing</b><span>5 slo rules armed</span></div></div>
@@ -207,10 +207,10 @@
         </div>
         <div>
           <ul class="cards two">
-            <li class="card"><h4>One job each</h4><p>Chief of Staff, Proxmox Expert, Security, Backup, Tailscale, The Phredd Times, Call Desk, Game Forge, Resume and dozens more.</p></li>
-            <li class="card sky"><h4>One shared brain</h4><p>A semantic memory on its own server, searched before every task and written after every real decision.</p></li>
-            <li class="card violet"><h4>Hands on real hosts</h4><p>Bots drive Larry's Claude Code sessions on my machines through herdr panes, one project per pane, one owner per pane.</p></li>
-            <li class="card flame"><h4>Proof before done</h4><p>No bot says done until it has checked the end state where I will actually see it. Like this page: pushed, deployed, curled.</p></li>
+            <li class="card"><h3>One job each</h3><p>Chief of Staff, Proxmox Expert, Security, Backup, Tailscale, The Phredd Times, Call Desk, Game Forge, Resume and dozens more.</p></li>
+            <li class="card sky"><h3>One shared brain</h3><p>A semantic memory on its own server, searched before every task and written after every real decision.</p></li>
+            <li class="card violet"><h3>Hands on real hosts</h3><p>Bots drive Larry's Claude Code sessions on my machines through herdr panes, one project per pane, one owner per pane.</p></li>
+            <li class="card flame"><h3>Proof before done</h3><p>No bot says done until it has checked the end state where I will actually see it. Like this page: pushed, deployed, curled.</p></li>
           </ul>
           <div class="larry">
             <span class="badge" aria-hidden="true">&gt;_ larry</span>
@@ -227,12 +227,12 @@
       <h2 id="svc-h">Your own AI. <em>On a box you own.</em></h2>
       <p class="intro">NixNet is my live reference build: multi-user chat, an OpenAI-compatible API, MCP, image, voice and video generation, offline agent sandboxes and nightly backups, all on one 128GB box with no cloud in the middle. Every service below runs on it today, and I build the same thing for companies, sized to the team and the hardware.</p>
       <ul class="cards">
-        <li class="card"><h4>Private AI server</h4><p>Browser chat for your people and an API for your apps, on a machine you own. Your data stays in the building.</p><p class="proof">multi-user chat on Open WebUI 0.13.5</p></li>
-        <li class="card"><h4>Local LLM and GPU setup</h4><p>Pick models that actually fit your hardware, measure their real speed, and route each request to the right one automatically.</p><p class="proof">auto router, measured tok/s per model</p></li>
-        <li class="card"><h4>Agent sandboxes and automation</h4><p>Give AI agents their own walled-off linux boxes, revocable keys and a tool server, with a human approving anything that matters.</p><p class="proof">offline sandboxes, isolation tested nightly</p></li>
-        <li class="card"><h4>Secure private access</h4><p>Reach everything from any device over a private encrypted mesh. Sign-in rides on device identity, with zero open public ports.</p><p class="proof">tailscale only, no public signup</p></li>
-        <li class="card"><h4>Proxmox builds and storage</h4><p>One box carved into containers and VMs, with shared ZFS storage and lab machines cloned from templates on demand.</p><p class="proof">proxmox ve on hex, zfs nas</p></li>
-        <li class="card"><h4>Observability and backups</h4><p>The Grafana stack above, nightly backups with an offsite copy, a restore point before every upgrade, and a written log of every change.</p><p class="proof">proxmox backup server, four copies</p></li>
+        <li class="card"><h3>Private AI server</h3><p>Browser chat for your people and an API for your apps, on a machine you own. Your data stays in the building.</p><p class="proof">multi-user chat on Open WebUI 0.13.5</p></li>
+        <li class="card"><h3>Local LLM and GPU setup</h3><p>Pick models that actually fit your hardware, measure their real speed, and route each request to the right one automatically.</p><p class="proof">auto router, measured tok/s per model</p></li>
+        <li class="card"><h3>Agent sandboxes and automation</h3><p>Give AI agents their own walled-off linux boxes, revocable keys and a tool server, with a human approving anything that matters.</p><p class="proof">offline sandboxes, isolation tested nightly</p></li>
+        <li class="card"><h3>Secure private access</h3><p>Reach everything from any device over a private encrypted mesh. Sign-in rides on device identity, with zero open public ports.</p><p class="proof">tailscale only, no public signup</p></li>
+        <li class="card"><h3>Proxmox builds and storage</h3><p>One box carved into containers and VMs, with shared ZFS storage and lab machines cloned from templates on demand.</p><p class="proof">proxmox ve on hex, zfs nas</p></li>
+        <li class="card"><h3>Observability and backups</h3><p>The Grafana stack above, nightly backups with an offsite copy, a restore point before every upgrade, and a written log of every change.</p><p class="proof">proxmox backup server, four copies</p></li>
       </ul>
 
       <h3 id="workspace">What your people get in the browser</h3>
