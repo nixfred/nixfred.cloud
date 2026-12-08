@@ -303,6 +303,19 @@ footer.foot p{margin:2px 0}
 .js .reveal.in{opacity:1;transform:none}
 
 @media (min-width:721px){.hero-stage{left:0;width:100%}.hero .veil{background:linear-gradient(90deg,rgba(4,7,10,.92) 0%,rgba(4,7,10,.82) 22%,rgba(4,7,10,.58) 34%,rgba(4,7,10,.22) 44%,rgba(4,7,10,0) 54%),linear-gradient(0deg,var(--bg) 0%,rgba(4,7,10,0) 20%)}}
+/* constellation key: quiet one-line legend, bottom right of the stage, display only */
+.topo-key{position:absolute;z-index:3;right:18px;bottom:18px;margin:0;max-width:calc(100% - 36px);text-align:right;font:500 11px/1.4 var(--mono);letter-spacing:.02em;color:var(--dim);text-shadow:0 0 6px var(--bg),0 0 2px var(--bg);pointer-events:none;user-select:none}
+.topo-key .k-short{display:none}
+/* tablets in portrait, and phones in landscape: the constellation gets its own band above the copy so the
+   headline never sits on the planets. Landscape tablets keep the overlay and the camera frames the free space. */
+@media (min-width:721px) and (max-width:1100px) and (orientation:portrait),(min-width:721px) and (max-width:1100px) and (max-height:520px){
+  .hero{min-height:auto;display:block;--stage-h:max(420px,min(58svh,640px))}
+  .hero-stage{position:relative;inset:auto;left:0;width:100%;height:var(--stage-h)}
+  .hero .veil{background:linear-gradient(0deg,var(--bg) 0%,rgba(4,7,10,0) 30%)}
+  .hero-copy{padding:20px 32px 48px;max-width:640px;margin:0}
+  .scrollcue{display:none}
+  .topo-key{right:auto;left:18px;text-align:left;bottom:auto;top:calc(var(--stage-h) - 30px)}
+}
 /* responsive */
 @media (max-width:1100px){
   .stats{grid-template-columns:repeat(4,1fr)}.stat:nth-child(4){border-right:0}.stat:nth-child(-n+4){border-bottom:1px solid var(--line)}
@@ -319,9 +332,11 @@ footer.foot p{margin:2px 0}
   .brand img{height:36px}
   .top{padding:8px 14px}
   .hero{min-height:auto;display:block}
-  .hero-stage{position:relative;inset:auto;left:0;width:100%;height:64vh;height:64svh;min-height:400px}
+  .hero{--stage-h:max(400px,64svh)}
+  .hero-stage{position:relative;inset:auto;left:0;width:100%;height:var(--stage-h)}
   .graf-live{top:10px;right:10px;padding:10px 12px;font-size:12px;gap:5px;border-radius:10px;min-height:44px}
   .hero .veil{background:linear-gradient(0deg,var(--bg) 0%,rgba(4,7,10,0) 30%)}
+  .topo-key{right:auto;left:12px;text-align:left;bottom:auto;top:calc(var(--stage-h) - 28px);max-width:calc(100% - 24px);font-size:10.5px}
   .hero-copy{padding:16px 16px 22px;max-width:none;margin:0}
   .hero h1{font-size:clamp(34px,11vw,44px);margin:0 0 12px}
   .hud{top:12px;right:12px}
@@ -345,6 +360,7 @@ footer.foot p{margin:2px 0}
   .log{height:300px;font-size:12px}
   .final{padding:90px 0}
 }
+@media (max-width:520px){.topo-key .k-long{display:none}.topo-key .k-short{display:inline}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js .reveal{opacity:1;transform:none}.chart .ln{stroke-dasharray:none;stroke-dashoffset:0}.flow .pulse-line{display:none}.scrollcue::after{display:none}}
 @media (pointer:coarse){.top nav a,.roster button,.chipbtn,.cam button,.tabs button,.filters button{min-height:44px;display:inline-flex;align-items:center}.graf-live{min-height:44px}.btn{min-height:44px}}
 .btn:focus-visible,.graf-live:focus-visible{outline-offset:4px}

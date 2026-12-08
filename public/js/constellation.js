@@ -24,6 +24,13 @@
 
   const GOLDEN_ANGLE = 2.39996323;
 
+  /* NIXFRED v10 BEGIN: device profile. Phones and low-memory devices get a lighter build of the same scene.
+     Everything v10 adds is fenced by NIXFRED v10 markers so a graf re-port can merge around it. */
+  const NIX_LITE = (window.innerWidth || 1024) < 720 || !!(navigator.deviceMemory && navigator.deviceMemory <= 2);
+  const NIX_TEX = NIX_LITE ? 1 : 2; // planet texture scale: 512x256 canvases on phones, 1024x512 elsewhere
+  const nixSeg = (n) => (NIX_LITE ? Math.max(12, Math.round(n * 0.6)) : n); // sphere segment counts
+  /* NIXFRED v10 END */
+
   /* ==========================================================================
      CUSTOM GLSL SHADERS (iOS Safari Metal + Desktop WebGL2 + SwiftShader Safe)
      ========================================================================== */
@@ -492,25 +499,25 @@
     const h = 256;
 
     const diffC = document.createElement('canvas');
-    diffC.width = w * 2;
-    diffC.height = h * 2;
+    diffC.width = w * NIX_TEX;
+    diffC.height = h * NIX_TEX;
     const dctx = diffC.getContext('2d');
-    dctx.scale(2, 2);
+    dctx.scale(NIX_TEX, NIX_TEX); // NIXFRED v10: was scale(2, 2)
 
     const emisC = document.createElement('canvas');
-    emisC.width = w * 2;
-    emisC.height = h * 2;
+    emisC.width = w * NIX_TEX;
+    emisC.height = h * NIX_TEX;
     const ectx = emisC.getContext('2d');
-    ectx.scale(2, 2);
+    ectx.scale(NIX_TEX, NIX_TEX);
     ectx.fillStyle = '#000000';
     ectx.fillRect(0, 0, w, h);
 
     // Full-HD 1024x512 procedural 3D topographic relief / storm-band bump map!
     const bumpC = document.createElement('canvas');
-    bumpC.width = w * 2;
-    bumpC.height = h * 2;
+    bumpC.width = w * NIX_TEX;
+    bumpC.height = h * NIX_TEX;
     const bctx = bumpC.getContext('2d');
-    bctx.scale(2, 2);
+    bctx.scale(NIX_TEX, NIX_TEX);
     bctx.fillStyle = '#707070';
     bctx.fillRect(0, 0, w, h);
     for (let k = 0; k < 96; k++) {
@@ -674,9 +681,10 @@
   function createCloudDeckTexture(THREE, seed, maxAniso = 4) {
     const rand = seededRand(seed);
     const c = document.createElement('canvas');
-    c.width = 1024;
-    c.height = 512;
+    c.width = 512 * NIX_TEX; // NIXFRED v10: 1024x512 on desktop, 512x256 on phones (drawing stays in 1024x512 space)
+    c.height = 256 * NIX_TEX;
     const ctx = c.getContext('2d');
+    ctx.scale(NIX_TEX / 2, NIX_TEX / 2);
     ctx.clearRect(0, 0, 1024, 512);
     // High-resolution 1024x512 swirling atmospheric cloud bands + fine cirrus tendrils!
     for (let i = 0; i < 96; i++) {
@@ -799,6 +807,8 @@
         preset: 'director',
       };
 
+      // nixfred.cloud v10: test hook so the perf and framing scripts can read quality state.
+      TopologyConstellation.last = this;
       this.THREE = window.THREE;
       this.webglReady = false;
       if (this.THREE) {
@@ -838,6 +848,9 @@
       }
       window.addEventListener('resize', () => this._resize());
       this._resize();
+      /* NIXFRED v10 BEGIN: headline width changes when web fonts land, so frame once more then */
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this._resize());
+      /* NIXFRED v10 END */
       this._loop(performance.now());
     }
 
@@ -857,7 +870,7 @@
         powerPreference: 'high-performance',
       });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.w < 640 ? 1.5 : 2.5));
-      this.maxAnisotropy = Math.min(8, this.renderer.capabilities?.getMaxAnisotropy?.() || 4);
+      this.maxAnisotropy = Math.min(NIX_LITE ? 2 : 8, this.renderer.capabilities?.getMaxAnisotropy?.() || 4);
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.35;
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -909,7 +922,7 @@
 
     _buildDeepSpaceStarfield() {
       const THREE = this.THREE;
-      const count = 3600;
+      const count = NIX_LITE ? 1800 : 3600; // NIXFRED v10: half the stars on phones
       const positions = new Float32Array(count * 3);
       const colors = new Float32Array(count * 3);
       const sizes = new Float32Array(count);
@@ -966,7 +979,7 @@
      */
     _buildDataDustBelt() {
       const THREE = this.THREE;
-      const count = 900;
+      const count = NIX_LITE ? 450 : 900; // NIXFRED v10
       const positions = new Float32Array(count * 3);
       const colors = new Float32Array(count * 3);
       const sizes = new Float32Array(count);
@@ -1018,7 +1031,7 @@
     _buildVolumetricNebulae() {
       const THREE = this.THREE;
       // nixfred.cloud: phones get fewer fBm octaves and 4 curtains instead of 6 (same look, lighter GPU load).
-      const lite = (window.innerWidth || 1024) < 640;
+      const lite = NIX_LITE; // NIXFRED v10: shared device profile
       const skyFrag = lite
         ? NEBULA_SKY_FRAG.replace('i < 5; i++', 'i < 4; i++').replace('i < 7; i++', 'i < 5; i++')
         : NEBULA_SKY_FRAG;
@@ -1032,7 +1045,7 @@
         depthWrite: false,
         fog: false,
       });
-      this.nebulaSkyDome = new THREE.Mesh(new THREE.SphereGeometry(2400, 64, 48), skyMat);
+      this.nebulaSkyDome = new THREE.Mesh(new THREE.SphereGeometry(2400, nixSeg(64), nixSeg(48)), skyMat);
       this.cosmosGroup.add(this.nebulaSkyDome);
 
       // 6 Mid-deep 3D parallax procedural GLSL nebula curtains (per-pixel fBm wisps, zero blurry sprites!)
@@ -1046,7 +1059,7 @@
         { pos: [-920, 140, 340], scale: 900, seed: 9.2, cA: '#ffb347', cB: '#4f46e5', op: 0.26 },
       ];
       const planeGeo = new THREE.PlaneGeometry(1, 1);
-      for (const cl of lite ? cloudDefs.slice(0, 4) : cloudDefs) {
+      for (const cl of lite ? cloudDefs.slice(0, 3) : cloudDefs) {
         const u = {
           uTime: { value: 0 },
           uSeed: { value: cl.seed },
@@ -1071,7 +1084,57 @@
         this.cosmosGroup.add(mesh);
         this.nebulaClouds.push({ mesh, uniforms: u });
       }
+      /* NIXFRED v10 BEGIN */
+      this._nixCloudBase = this.nebulaClouds.length;
+      if (lite) this._nixSkyRT(true);
+      /* NIXFRED v10 END */
     }
+
+    /* NIXFRED v10 BEGIN: half-resolution nebula sky dome.
+       The dome is the heaviest full-screen shader (fBm per pixel). On phones, or when the quality guard asks,
+       it is drawn into a half-size render target and shown through a raw screen quad (same colors, no tone map). */
+    _nixSkyRT(on) {
+      const THREE = this.THREE;
+      if (!this.nebulaSkyDome) return;
+      if (on && !this._skyRT) {
+        this._skyRT = new THREE.WebGLRenderTarget(8, 8, { depthBuffer: false }); // default filters are linear
+        this._skyScene = new THREE.Scene();
+        this._skyQuad = new THREE.Mesh(
+          new THREE.PlaneGeometry(2, 2),
+          new THREE.ShaderMaterial({
+            uniforms: { tSky: { value: this._skyRT.texture } },
+            vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }',
+            fragmentShader:
+              'precision highp float; uniform sampler2D tSky; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tSky, vUv).rgb, 1.0); }',
+            depthTest: false,
+            depthWrite: false,
+            fog: false,
+          }),
+        );
+        this._skyQuad.frustumCulled = false;
+        this._skyQuad.renderOrder = -1000;
+        this._skyQuad.visible = false;
+        this.scene.add(this._skyQuad);
+      }
+      if (!this._skyRT || on === !!this._skyOn) return;
+      this._skyOn = on;
+      if (on) {
+        this.cosmosGroup.remove(this.nebulaSkyDome);
+        this._skyScene.add(this.nebulaSkyDome);
+      } else {
+        this._skyScene.remove(this.nebulaSkyDome);
+        this.cosmosGroup.add(this.nebulaSkyDome);
+      }
+      this._skyQuad.visible = on;
+      this._nixSizeSkyRT();
+    }
+
+    _nixSizeSkyRT() {
+      if (!this._skyRT) return;
+      const k = 0.5 * (this._glDpr || 1);
+      this._skyRT.setSize(Math.max(8, Math.round(this.w * k)), Math.max(8, Math.round(this.h * k)));
+    }
+    /* NIXFRED v10 END */
 
     /**
      * Periodic shooting telemetry meteors arcing softly through outer deep space.
@@ -1228,7 +1291,7 @@
         vertexShader: SUN_VERT,
         fragmentShader: SUN_FRAG,
       });
-      const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(70, 72, 72), sunMat);
+      const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(70, nixSeg(72), nixSeg(72)), sunMat);
       sunMesh.userData.hostId = 'hex';
       group.add(sunMesh);
 
@@ -1246,7 +1309,7 @@
         blending: THREE.AdditiveBlending,
         side: THREE.BackSide,
       });
-      const coronaMesh = new THREE.Mesh(new THREE.SphereGeometry(84, 48, 48), coronaMat);
+      const coronaMesh = new THREE.Mesh(new THREE.SphereGeometry(84, nixSeg(48), nixSeg(48)), coronaMat);
       group.add(coronaMesh);
 
       // Spinning volumetric coronal god-ray billboard behind hex
@@ -1844,7 +1907,7 @@
         roughness: n.tier === 'workstation' || n.id === 'larry' ? 0.26 : 0.36,
         metalness: n.tier === 'hex-guest' ? 0.22 : 0.14,
       });
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), bodyMat);
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, nixSeg(64), nixSeg(64)), bodyMat);
       mesh.userData.hostId = n.id;
       spinAxis.add(mesh);
 
@@ -1853,7 +1916,7 @@
       if (n.tier === 'workstation' || n.id === 'larry' || n.id === 'graf' || n.id === 'nixnet' || n.id === 'whi') {
         const cloudTex = createCloudDeckTexture(THREE, hashString(n.id) + 99, this.maxAnisotropy);
         cloudMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(1.045, 48, 48),
+          new THREE.SphereGeometry(1.045, nixSeg(48), nixSeg(48)),
           new THREE.MeshStandardMaterial({
             map: cloudTex,
             transparent: true,
@@ -1880,7 +1943,7 @@
         blending: THREE.AdditiveBlending,
         side: THREE.BackSide,
       });
-      const atmosMesh = new THREE.Mesh(new THREE.SphereGeometry(1.27, 28, 28), atmosMat);
+      const atmosMesh = new THREE.Mesh(new THREE.SphereGeometry(1.27, nixSeg(28), nixSeg(28)), atmosMat);
       group.add(atmosMesh);
 
       // Razor-thin expanding 3D bandwidth energy pulse wave
@@ -2694,8 +2757,17 @@
     _resize() {
       const parent = this.canvas.parentElement || this.canvas;
       const rect = parent.getBoundingClientRect();
-      const dprCap = Math.min(window.devicePixelRatio || 1, this.w < 640 ? 1.5 : 2.5);
-      const dpr = Math.max(1, dprCap * (this.qualityScale || 1));
+      /* NIXFRED v10 BEGIN: GL and HUD get separate pixel ratios. The HUD (labels) stays crisp at up to 2x,
+         the WebGL buffer is capped lower on phones and tablets and steps down further under the quality guard. */
+      const dev = window.devicePixelRatio || 1;
+      const vw = window.innerWidth || this.w;
+      const glBase = Math.min(dev, NIX_LITE ? 1.25 : vw < 1100 ? 1.5 : 2);
+      const lvl = this._nixLevel || 0;
+      const dpr = Math.max(lvl >= 3 ? 0.65 : 1, glBase * (this.qualityScale || 1));
+      const hudDpr = Math.min(dev, 2);
+      this._glDpr = dpr;
+      this._hudDpr = hudDpr;
+      /* NIXFRED v10 END */
       this.w = Math.max(320, rect.width);
       this.h = Math.max(420, rect.height);
 
@@ -2703,20 +2775,43 @@
         this.renderer.setPixelRatio(dpr);
         this.renderer.setSize(this.w, this.h, false);
         this.camera.aspect = this.w / this.h;
-        // Desktop: frame the hex sun a touch right of page center (~57% of width).
-        // Mobile: keep the system centered in the constellation block.
-        if (this.w > 720) {
-          const fx = 0.57;
+        /* NIXFRED v10 BEGIN: per-breakpoint framing.
+           stacked (phones, portrait tablets): the stage sits above the copy, system centered.
+           desktop (>1100px): graf's framing, hex a touch right of center (~57% of width).
+           landscape tablets (overlay layout): center the system in the free space right of the headline and
+           pull the camera back just enough to fit it there. */
+        let fx = 0.5;
+        let mul = 1;
+        const stacked = window.getComputedStyle(parent).position === 'relative';
+        this._copyRect = null;
+        if (!stacked) {
+          const copy = document.querySelector('.hero-copy');
+          if (copy) {
+            const cr = copy.getBoundingClientRect();
+            this._copyRect = { l: cr.left - rect.left, r: cr.right - rect.left, t: cr.top - rect.top, b: cr.bottom - rect.top };
+          }
+          if (this.w > 1100 || !this._copyRect) {
+            fx = 0.57;
+          } else {
+            const free = Math.max(160, this.w - this._copyRect.r - 14);
+            fx = Math.min(0.8, Math.max(0.57, (this._copyRect.r + free / 2) / this.w));
+            mul = Math.min(1.8, Math.max(1, (760 * this.h) / (696 * Math.min(free * 0.95, this.h * 0.9))));
+          }
+        }
+        this._frameMul = mul;
+        if (fx !== 0.5) {
           this.camera.setViewOffset(this.w, this.h, this.w * (0.5 - fx), 0, this.w, this.h);
         } else if (this.camera.clearViewOffset) {
           this.camera.clearViewOffset();
         }
+        /* NIXFRED v10 END */
         this.camera.updateProjectionMatrix();
+        this._nixSizeSkyRT(); // NIXFRED v10
       }
       if (this.hudCanvas && this.hudCtx) {
-        this.hudCanvas.width = Math.floor(this.w * dpr);
-        this.hudCanvas.height = Math.floor(this.h * dpr);
-        this.hudCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        this.hudCanvas.width = Math.floor(this.w * hudDpr);
+        this.hudCanvas.height = Math.floor(this.h * hudDpr);
+        this.hudCtx.setTransform(hudDpr, 0, 0, hudDpr, 0, 0);
       }
       if (this.cam.preset === 'orbit' || this.cam.preset === 'director') {
         this.cam.targetDist = this._defaultDist();
@@ -2826,24 +2921,39 @@
        60FPS WEBGL SIMULATION + VOLUMETRIC PLASMA CONDUITS + DIRECTOR CAMERA
        ======================================================================== */
 
-    // nixfred.cloud: if frames stay slow (weak phone or software GL), shed GPU load in two steps
-    // (fewer nebula curtains, then a lower pixel ratio) instead of stuttering.
+    /* NIXFRED v10 BEGIN: quality guard with recovery.
+       Four levels. 0 = full scene for this device. 1 = half-res sky dome, at most 3 nebula curtains.
+       2 = no curtains, lower pixel ratio. 3 = lowest pixel ratio. Windows are 2 s of frames; slow windows step
+       down at once, and three fast windows in a row step back up (unless the step up itself made frames slow again). */
     _perfWatch(rawMs) {
-      if (!(rawMs > 0) || rawMs > 1000) return;
-      const w = this._pw || (this._pw = { skip: 24, n: 0, sum: 0, steps: 0 });
-      if (w.skip > 0) { w.skip--; return; }
-      w.n++; w.sum += rawMs;
-      if (w.n < 48) return;
+      if (!(rawMs > 0) || rawMs > 1500) return;
+      const w = this._pw || (this._pw = { skipMs: 1500, ms: 0, n: 0, sum: 0, steps: 0, good: 0, upped: false, noUp: false });
+      if (w.skipMs > 0) { w.skipMs -= rawMs; return; }
+      w.n++; w.sum += rawMs; w.ms += rawMs;
+      if (w.ms < 2000 || w.n < 6) return;
       const avg = w.sum / w.n;
-      w.n = 0; w.sum = 0;
-      if (avg <= 40 || w.steps >= 2) return;
-      w.steps++;
-      const keep = w.steps === 1 ? 3 : 0;
-      (this.nebulaClouds || []).forEach((nc, i) => { nc.mesh.visible = i < keep; });
-      this.qualityScale = w.steps === 1 ? 0.8 : 0.6;
-      this._resize();
-      w.skip = 24;
+      w.n = 0; w.sum = 0; w.ms = 0;
+      if (avg > 40 && w.steps < 3) {
+        if (w.upped) w.noUp = true;
+        w.steps++; w.good = 0; w.skipMs = 1200;
+        this._nixApplyLevel(w.steps);
+      } else if (avg < 22 && w.steps > 0 && !w.noUp) {
+        if (++w.good >= 3) { w.steps--; w.good = 0; w.upped = true; w.skipMs = 1200; this._nixApplyLevel(w.steps); }
+      } else {
+        w.good = 0;
+      }
     }
+
+    _nixApplyLevel(lvl) {
+      this._nixLevel = lvl;
+      const base = this._nixCloudBase || 0;
+      const keep = lvl === 0 ? base : lvl === 1 ? Math.min(3, base) : 0;
+      (this.nebulaClouds || []).forEach((nc, i) => { nc.mesh.visible = i < keep; });
+      this.qualityScale = [1, 0.85, 0.7, 0.55][lvl];
+      this._nixSkyRT(lvl >= 1 || NIX_LITE);
+      this._resize();
+    }
+    /* NIXFRED v10 END */
 
     _loop(now) {
       const rawMs = now - this.lastTime;
@@ -2853,6 +2963,14 @@
       if (!document.hidden && this.webglReady && this.inViewport) {
         this._perfWatch(rawMs);
         this._step(dt, now);
+        /* NIXFRED v10 BEGIN */
+        if (this._skyOn) {
+          this.renderer.setRenderTarget(this._skyRT);
+          this.renderer.clear();
+          this.renderer.render(this._skyScene, this.camera);
+          this.renderer.setRenderTarget(null);
+        }
+        /* NIXFRED v10 END */
         this.renderer.render(this.scene, this.camera);
         this._drawHudOverlay(now);
       }
@@ -3503,7 +3621,7 @@
       const lerp = Math.min(1, dt * 2.8);
       this.cam.yaw += (this.cam.targetYaw - this.cam.yaw) * lerp;
       this.cam.pitch += (this.cam.targetPitch - this.cam.pitch) * lerp;
-      this.cam.dist += (this.cam.targetDist - this.cam.dist) * lerp;
+      this.cam.dist += (this.cam.targetDist * (this._frameMul || 1) - this.cam.dist) * lerp; // NIXFRED v10: per-breakpoint framing zoom
       this.cam.focus.lerp(this.cam.targetFocus, lerp);
 
       const cp = Math.cos(this.cam.pitch);
@@ -3586,6 +3704,12 @@
           const bh = compact ? 24 : 26;
           const bx = Math.max(8, Math.min(this.w - bw - 8, gpr.sx - bw * 0.5));
           const by = Math.max(48, Math.min(this.h - bh - 38, gpr.sy + gateR + 8));
+          /* NIXFRED v10 BEGIN: fade the gate badge out while it would sit on the headline copy */
+          const cr = this._copyRect;
+          const hit = !!cr && bx < cr.r + 8 && bx + bw > cr.l - 8 && by < cr.b + 8 && by + bh > cr.t - 8;
+          this._gateA = (this._gateA === undefined ? 1 : this._gateA) + ((hit ? 0 : 1) - (this._gateA === undefined ? 1 : this._gateA)) * 0.25;
+          ctx.globalAlpha = this._gateA;
+          /* NIXFRED v10 END */
 
           ctx.fillStyle = 'rgba(6, 14, 26, 0.84)';
           ctx.strokeStyle = this.hoveredId === '__unifi_gate__' ? '#ffffff' : 'rgba(56, 189, 248, 0.56)';
@@ -3600,6 +3724,7 @@
           ctx.font = subFont;
           ctx.fillStyle = '#5EF2C0';
           ctx.fillText(wanTxt, bx + bw * 0.5, by + (compact ? 17.5 : 19));
+          ctx.globalAlpha = 1;
           ctx.restore();
         }
       }
@@ -3662,12 +3787,34 @@
         return rem > 4 ? 2 * Math.sqrt(rem) * 0.92 : innerR * 0.55;
       };
 
+      /* NIXFRED v10 BEGIN: crisp, steady labels. Font sizes snap to half pixels, text positions snap to device
+         pixels (the HUD canvas now matches devicePixelRatio), no shadow blur, and a label fades while a nearer
+         planet passes over it so two labels never print on top of each other. */
+      const hudDpr = this._hudDpr || 1;
+      const snap = (v) => Math.round(v * hudDpr) / hudDpr;
+      const q = (px) => Math.max(4, Math.round(px * 2) / 2);
       const fitTextFont = (text, idealPx, minPx, maxW, weight, family) => {
+        idealPx = q(idealPx);
         ctx.font = `${weight} ${idealPx.toFixed(1)}px ${family}`;
         const w = ctx.measureText(text).width;
         const px = w > maxW && w > 0 ? Math.max(minPx, idealPx * (maxW / w) * 0.96) : idealPx;
-        return `${weight} ${px.toFixed(1)}px ${family}`;
+        return `${weight} ${q(px).toFixed(1)}px ${family}`;
       };
+      for (let a = 0; a < ordered.length; a++) {
+        const far = ordered[a];
+        let cover = 0;
+        for (let b = a + 1; b < ordered.length; b++) {
+          const near = ordered[b];
+          if (near.dist >= far.dist) continue;
+          const d = Math.hypot(far.sx - near.sx, far.sy - near.sy);
+          cover = Math.max(cover, (near.screenR * 0.96 + far.screenR * 0.55 - d) / (far.screenR * 0.9));
+        }
+        const target = 1 - Math.max(0, Math.min(1, cover));
+        const pl = far.planet;
+        pl._nixLblA = pl._nixLblA === undefined ? target : pl._nixLblA + (target - pl._nixLblA) * 0.3;
+        far.lblA = pl._nixLblA;
+      }
+      /* NIXFRED v10 END */
 
       ctx.save();
       ctx.textAlign = 'center';
@@ -3676,6 +3823,9 @@
 
       for (const item of ordered) {
         const r = item.screenR;
+        if (item.lblA < 0.04) continue; // NIXFRED v10: covered by a nearer planet
+        const cx = snap(item.sx); // NIXFRED v10
+        const cy = snap(item.sy);
         if (item.sx < -r || item.sx > this.w + r || item.sy < -r || item.sy > this.h + r) continue;
 
         const p = item.planet;
@@ -3692,17 +3842,17 @@
         // NO flat dark 2D disc pasted over orbiting planets! Let true sculpted 3D lighting, specular
         // highlights, bump relief, and shadow terminators shine 100% unobstructed; use crisp text halos instead.
         if (isHex) {
-          const hexScrim = ctx.createRadialGradient(item.sx, item.sy, 0, item.sx, item.sy, r * 0.62);
+          const hexScrim = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 0.62);
           hexScrim.addColorStop(0, 'rgba(32, 8, 0, 0.34)');
           hexScrim.addColorStop(1, 'rgba(20, 4, 0, 0)');
           ctx.fillStyle = hexScrim;
           ctx.beginPath();
-          ctx.arc(item.sx, item.sy, r * 0.62, 0, Math.PI * 2);
+          ctx.arc(cx, cy, r * 0.62, 0, Math.PI * 2);
           ctx.fill();
         }
 
         const depthAlpha = isHover || isHex || isTop ? 1 : Math.max(0.76, Math.min(1, 980 / Math.max(460, item.dist)));
-        ctx.globalAlpha = depthAlpha;
+        ctx.globalAlpha = depthAlpha * item.lblA; // NIXFRED v10: * item.lblA
 
         // Build stacked interior lines based on screen radius
         const lines = [];
@@ -3877,21 +4027,19 @@
         // Clip strictly to the sphere's interior so text never spills outside the globe
         ctx.save();
         ctx.beginPath();
-        ctx.arc(item.sx, item.sy, r * 0.96, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r * 0.96, 0, Math.PI * 2);
         ctx.clip();
 
-        ctx.shadowColor = 'rgba(2, 5, 14, 0.96)';
-        ctx.shadowBlur = 5;
+        // NIXFRED v10: shadowBlur removed (it blurred and shimmered); the stroke halo below does the contrast work
         for (const ln of lines) {
           const maxW = chordW(r, ln.dy);
           ctx.font = fitTextFont(ln.text, ln.idealPx, ln.minPx, maxW, ln.weight, ln.family);
           ctx.strokeStyle = ln.stroke;
           ctx.lineWidth = r >= 26 ? 3.5 : 2.8;
-          ctx.strokeText(ln.text, item.sx, item.sy + ln.dy);
+          ctx.strokeText(ln.text, cx, snap(cy + ln.dy));
           ctx.fillStyle = ln.color;
-          ctx.fillText(ln.text, item.sx, item.sy + ln.dy);
+          ctx.fillText(ln.text, cx, snap(cy + ln.dy));
         }
-        ctx.shadowBlur = 0;
         ctx.restore();
       }
       ctx.restore();
