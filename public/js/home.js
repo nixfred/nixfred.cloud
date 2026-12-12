@@ -91,7 +91,7 @@
   // hero terminal
   var typed = d.getElementById('typed');
   if (typed && !reduce) {
-    var lines = ['hex: 128GB of unified memory', 'graf: prometheus, loki, tempo, pyroscope', 'alloy x16: linux + macos', 'tailscale: 0 open home ports', 'larry: remembers everything', 'pbs: nightly, four copies', 'fleet: 70+ agents, one memory', 'book a call: calendly.com/nixfred'];
+    var lines = ['hex: 128GB of unified memory', 'graf: prometheus, loki, tempo, pyroscope', 'alloy: linux + macos fleet', 'tailscale: 0 open home ports', 'larry: remembers everything', 'pbs: nightly, four copies', 'fleet: 70+ agents, one memory', 'book a call: calendly.com/nixfred'];
     var li = 0, ci = typed.textContent.length, del = true;
     var tick = function () {
       var s = lines[li];

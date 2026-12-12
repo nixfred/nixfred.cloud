@@ -183,16 +183,16 @@
       <p class="eyebrow" data-n="05">watch the watcher</p>
       <p class="intro">Metrics, logs, traces and profiles from every machine land in one unprivileged Debian 13 container called <code>graf</code>. The public showpiece reads it through a strict sanitizer and leaves through a Cloudflare Tunnel. A blackbox probe even watches the public site from inside.</p>
       <div class="pipe">
-        <div class="stage"><h3>edge collectors</h3><ul><li>Grafana Alloy x16<small>linux + macOS remote-write</small></li><li>journald to Loki<small>systemd logs</small></li><li>pve-exporter<small>36 proxmox guests</small></li><li>blackbox probes<small>http, tcp, icmp</small></li></ul></div>
+        <div class="stage"><h3>edge collectors</h3><ul><li>Grafana Alloy fleet<small>linux + macOS remote-write</small></li><li>journald to Loki<small>systemd + macOS logs</small></li><li>pve-exporter<small>36 proxmox guests</small></li><li>blackbox probes<small>15 synthetic http/tcp/icmp</small></li></ul></div>
         <div class="stage"><h3>storage engines</h3><ul><li>Prometheus 3.16<small>metrics</small></li><li>Loki 3.7<small>logs</small></li><li>Tempo 3.1<small>otlp traces from NixCore</small></li><li>Pyroscope 2.5<small>continuous profiles</small></li></ul></div>
-        <div class="stage"><h3>grafana engine</h3><ul><li>Grafana 13.3<small>5 universe dashboards</small></li><li>Alertmanager 0.35<small>5 slo rules armed</small></li></ul></div>
+        <div class="stage"><h3>grafana engine</h3><ul><li>Grafana 13.3<small>6 universe dashboards</small></li><li>Alertmanager 0.35<small>14 slo rules armed</small></li></ul></div>
         <div class="stage"><h3>public edge</h3><ul><li>Bun + TypeScript sanitizer<small>strips ips, clients, secrets</small></li><li>Cloudflare Tunnel<small>zero inbound ports</small></li><li>graf.nixnet.dev<small>public, sanitized</small></li></ul></div>
       </div>
       <div class="flowbar" aria-hidden="true"></div>
       <div class="kpis" id="kpis">KPIS</div>
       <div class="cols">
         <div>
-          <h3>Five dashboards</h3>
+          <h3>Six dashboards</h3>
           <ol class="dash" id="dash">DASH</ol>
         </div>
         <div>
